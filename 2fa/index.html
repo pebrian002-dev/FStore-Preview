@@ -71,6 +71,11 @@ label{display:block;font-size:13px;font-weight:700;color:var(--navy);margin-bott
 .btn{min-height:46px;border-radius:6px;font-weight:800;display:flex;align-items:center;justify-content:center;text-decoration:none;cursor:pointer;padding:10px 12px}
 .btn-primary{background:var(--blue);border:1px solid var(--blue);color:#fff}
 .btn-secondary{background:#fff;border:1px solid #bcccdc;color:var(--navy)}
+.code-actions{display:grid;grid-template-columns:1fr;gap:10px;margin-top:4px}
+#toggle-secret{position:absolute;right:44px;top:50%;transform:translateY(-50%);height:38px;border:0;border-radius:6px;background:transparent;color:var(--blue);font-size:12.5px;font-weight:800;cursor:pointer;padding:0 8px}
+#toggle-secret:hover{background:#eef4ff}
+#secret{padding-right:104px}
+#error-icon{right:96px}
 .privacy{font-size:12.5px;color:var(--muted);text-align:center;margin:16px 0 0}
 footer{background:#fff;border-top:1px solid var(--line);color:var(--muted);font-size:13px}
 .footer-in{max-width:1160px;margin:auto;padding:22px 24px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px 28px}
@@ -170,17 +175,18 @@ footer a{color:#486581;text-decoration:none;margin-right:16px}
       <label for="secret">Secret Key</label>
       <div class="input-row">
         <input id="secret" type="text" placeholder="Tempel secret key di sini" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false">
-        <span id="error-icon" class="hidden" title="Secret tidak valid">!</span>
+        <span id="error-icon" class="hidden" title="Secret tidak valid">!</span><button id="toggle-secret" type="button" aria-label="Tampilkan atau sembunyikan secret">Lihat</button>
         <button id="clear-btn" type="button" onclick="clearSecret()" aria-label="Hapus secret" title="Hapus secret">&times;</button>
       </div>
       <p id="secret-error" class="hidden">Secret key tidak valid. Gunakan hanya huruf A-Z dan angka 2-7. Spasi akan diabaikan.</p>
-      <p class="help">Secret hanya dipakai selama halaman ini terbuka.</p>
+      <p class="help">Secret hanya dipakai selama halaman ini terbuka. Anda juga dapat menempel link <span style="font-family:ui-monospace,monospace">otpauth://</span>.</p>
 
+      <div class="code-actions"><button type="button" class="btn btn-primary" onclick="copyCode()">Salin Kode</button></div>
       <div class="actions">
         <button type="button" class="btn btn-primary" onclick="copyShareLink()">Salin Link Akses</button>
         <a class="btn btn-secondary" href="https://sociabuzz.com/pebrian002" target="_blank" rel="noopener noreferrer">Support</a>
       </div>
-      <p class="privacy">Link akses berisi secret key. Simpan dan bagikan hanya kepada orang yang Anda percaya.</p>
+      <p class="privacy">Kode mengikuti jam perangkat. Jika ditolak, aktifkan pengaturan tanggal dan waktu otomatis.<br>Link akses berisi secret key. Simpan dan bagikan hanya kepada orang yang Anda percaya.</p>
     </section>
   </div>
 </main>
@@ -218,8 +224,15 @@ footer a{color:#486581;text-decoration:none;margin-right:16px}
     // ============================================================
     // BASE32 & TOTP
     // ============================================================
+    function extractSecret(str) {
+      const text = (str || '').trim();
+      if (/^otpauth:\/\//i.test(text)) {
+        try { return new URL(text).searchParams.get('secret') || text; } catch (e) {}
+      }
+      return text;
+    }
     function normalizeSecret(str) {
-      return (str || '').replace(/\s+/g, '').toUpperCase();
+      return extractSecret(str).replace(/\s+/g, '').toUpperCase();
     }
     function isValidBase32(str) {
       return /^[A-Z2-7]+=*$/.test(normalizeSecret(str));
@@ -346,12 +359,12 @@ footer a{color:#486581;text-decoration:none;margin-right:16px}
       const valid = validateSecret(secret);
       const newCode = (!valid && secret !== "") ? "------" : await generateTOTP(secret);
 
-      if (codeDisplay.textContent.trim() !== newCode) {
+      if (codeDisplay.textContent.replace(/\s/g,'') !== newCode) {
         if (_codeAnimTimeout) clearTimeout(_codeAnimTimeout);
         codeDisplay.style.opacity = '0.4';
         codeDisplay.style.transform = 'scale(0.96)';
         _codeAnimTimeout = setTimeout(() => {
-          codeDisplay.textContent = newCode;
+          codeDisplay.textContent = newCode === '------' ? newCode : newCode.slice(0,3) + ' ' + newCode.slice(3);
           codeDisplay.style.opacity = '1';
           codeDisplay.style.transform = 'scale(1)';
           _codeAnimTimeout = null;
@@ -373,7 +386,7 @@ footer a{color:#486581;text-decoration:none;margin-right:16px}
     }
 
     async function copyCode() {
-      const code = codeDisplay.textContent.trim();
+      const code = codeDisplay.textContent.replace(/\s/g,'');
       if (!code || code === "------") return;
       const ok = await copyToClipboard(code);
       if (ok) {
@@ -542,6 +555,12 @@ footer a{color:#486581;text-decoration:none;margin-right:16px}
       updateCode();
       setInterval(updateCode, 1000);
 
+      document.getElementById('toggle-secret').addEventListener('click', (e) => {
+        const show = secretInput.type === 'password';
+        secretInput.type = show ? 'text' : 'password';
+        e.currentTarget.textContent = show ? 'Lihat' : 'Sembunyi';
+      });
+      secretInput.type = 'password';
       secretInput.addEventListener('input', () => {
         const secret = secretInput.value.trim();
         validateSecret(secret);
