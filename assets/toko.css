@@ -80,3 +80,5 @@ footer a{color:#486581;margin-right:16px}
 }
 @media(max-width:370px){.grid{grid-template-columns:1fr 1fr}.product-buy{display:block}.product-buy .btn{width:100%;margin-top:11px}}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+@media(max-width:920px){.nav{gap:15px;font-size:13px}.nav .wa{white-space:nowrap;padding:8px 10px}}
