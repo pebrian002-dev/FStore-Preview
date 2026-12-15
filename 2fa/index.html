@@ -113,6 +113,62 @@ footer a{color:#486581;text-decoration:none;margin-right:16px}
 }
 @media(max-width:380px){.actions{grid-template-columns:1fr}.fact{grid-template-columns:1fr;gap:2px}.tool{padding:20px 15px}}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+/* ===== 2FA v2: tool-first professional layout ===== */
+body{background:#eef2f6}
+.wrap{padding-top:26px}
+.path{display:none}
+.layout{gap:26px}
+.tool{width:min(560px,100%);padding:0;overflow:hidden;border-radius:14px;border-color:#cfdbe6;box-shadow:0 24px 50px -30px rgba(15,42,68,.45);animation:toolIn .45s cubic-bezier(.2,.8,.25,1)}
+@keyframes toolIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.tool-head{padding:22px 26px 18px;margin:0;border-bottom:1px solid #e6edf3;align-items:center}
+.tool-title{display:flex;gap:13px;align-items:center}
+.tool-icon{width:42px;height:42px;border-radius:10px;background:var(--navy);display:flex;align-items:center;justify-content:center;flex:none}
+.tool-icon svg{width:22px;height:22px;stroke:#fff}
+.tool-head h2{font-size:20px;letter-spacing:-.01em}
+.status{display:flex;align-items:center;gap:6px;background:#f0f7ff;border-color:#c7def7;color:#175a9c}
+.status i{width:7px;height:7px;border-radius:50%;background:#1a9e54;animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(26,158,84,.35)}50%{box-shadow:0 0 0 5px rgba(26,158,84,0)}}
+.tool-body{padding:22px 26px 24px}
+.step{display:flex;align-items:center;gap:9px;font-size:12px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);margin:0 0 10px}
+.step b{width:22px;height:22px;border-radius:50%;background:var(--blue);color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px;letter-spacing:0}
+#secret{height:56px;background:#f8fafc;border-radius:9px;font-size:15px;transition:border-color .18s,box-shadow .18s,background .18s}
+#secret:focus{background:#fff}
+.help{margin-top:9px}
+.code-panel{margin-top:22px;background:var(--navy);border-radius:12px;padding:20px 20px 16px;color:#fff;position:relative;overflow:hidden}
+.code-panel .step{color:#9fb8cf}.code-panel .step b{background:#fff;color:var(--navy)}
+.code-btn{color:#fff}
+#code{display:flex;gap:8px;justify-content:center;margin:6px 0 4px;transition:none}
+#code span{flex:1;max-width:64px;height:72px;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);border-radius:9px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:42px;font-weight:700;color:#fff;font-variant-numeric:tabular-nums;animation:digitIn .38s cubic-bezier(.2,.9,.3,1.2) both}
+#code span:nth-child(4){margin-left:10px}
+@keyframes digitIn{from{opacity:0;transform:translateY(10px) rotateX(55deg)}to{opacity:1;transform:none}}
+#code.text-red-400 span{color:#ffb4b4;border-color:rgba(255,120,120,.45)}
+.copy-hint{color:#b9cbdd;display:block;text-align:center;margin-top:8px}
+.progress{height:5px;background:rgba(255,255,255,.16);border-radius:99px;overflow:hidden;margin-top:14px}
+#progress-bar{height:100%;background:#4da3ff;border-radius:99px;transition:width .5s linear,background .2s}
+#progress-bar.urgent{background:#ff6b6b}
+.timer{color:#b9cbdd;margin:9px 0 0;font-size:12.5px}
+#timer-sec{color:#fff}
+#copy-feedback{background:rgba(15,42,68,.96);color:#7ee2a8;font-size:17px;border-radius:12px}
+.code-actions{margin-top:16px}
+.btn{border-radius:9px;min-height:52px;transition:transform .12s,background .18s,border-color .18s}
+.btn:active{transform:scale(.985)}
+.btn-primary:hover{background:#075dbd}
+.actions .btn-primary{background:#fff;color:var(--navy);border-color:#bcccdc}
+.actions .btn-primary:hover{border-color:var(--blue);color:var(--blue)}
+.intro{width:min(860px,100%);background:#fff;border:1px solid var(--line);border-radius:12px;padding:28px 32px}
+.intro h1{font-size:22px}
+@media(max-width:680px){
+ .wrap{padding:14px 10px 36px}
+ .tool-head{padding:18px}.tool-body{padding:18px}
+ .tool-head h2{font-size:18px}.status{display:none}
+ #code{gap:5px}#code span{height:58px;font-size:32px;border-radius:7px}
+ #code span:nth-child(4){margin-left:7px}
+ .code-panel{padding:16px 13px 13px}
+ .intro{padding:22px 18px}
+ .actions{grid-template-columns:1fr 1fr}
+}
+@media(max-width:360px){#code span{height:50px;font-size:27px}}
 </style>
 </head>
 <body>
@@ -151,42 +207,41 @@ footer a{color:#486581;text-decoration:none;margin-right:16px}
 
     <section class="tool" aria-label="Panel authenticator">
       <div class="tool-head">
-        <div><h2>2FA Authenticator</h2><p>Masukkan secret key, lalu salin kode 6 digitnya</p></div>
-        <span class="status">Di browser</span>
+        <div class="tool-title">
+          <span class="tool-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6z"/><path d="M9.5 12l2 2 3.5-4"/></svg></span>
+          <div><h2>2FA Authenticator</h2><p>Kode keamanan 6 digit, langsung di browser</p></div>
+        </div>
+        <span class="status"><i></i>Lokal &amp; privat</span>
       </div>
-      <div class="code-wrap">
-        <div id="copy-feedback" class="opacity-0">Kode tersalin</div>
-        <button type="button" class="code-btn" onclick="copyCode()" aria-label="Salin kode 6 digit">
-          <span class="ring">
-            <svg viewBox="0 0 100 100" aria-hidden="true">
-              <circle class="track" cx="50" cy="50" r="46"></circle>
-              <circle id="progress-ring" cx="50" cy="50" r="46" stroke-dasharray="289" stroke-dashoffset="0"></circle>
-            </svg>
-            <span class="code-center">
-              <span class="code-label">Kode Anda</span>
-              <span id="code">------</span>
-              <span class="copy-hint">Ketuk untuk salin</span>
-            </span>
-          </span>
-        </button>
-      </div>
-      <div class="timer">Kode berganti dalam <span id="timer-sec">30s</span></div>
+      <div class="tool-body">
+        <p class="step"><b>1</b> Tempel Secret Key</p>
+        <label for="secret" class="hidden">Secret Key</label>
+        <div class="input-row">
+          <input id="secret" type="text" placeholder="Tempel secret key di sini" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false">
+          <span id="error-icon" class="hidden" title="Secret tidak valid">!</span><button id="toggle-secret" type="button" aria-label="Tampilkan atau sembunyikan secret">Lihat</button>
+          <button id="clear-btn" type="button" onclick="clearSecret()" aria-label="Hapus secret" title="Hapus secret">&times;</button>
+        </div>
+        <p id="secret-error" class="hidden">Secret key tidak valid. Gunakan hanya huruf A-Z dan angka 2-7. Spasi akan diabaikan.</p>
+        <p class="help">Secret hanya dipakai selama halaman ini terbuka dan tidak disimpan. Link <span style="font-family:ui-monospace,monospace">otpauth://</span> juga dapat ditempel.</p>
 
-      <label for="secret">Secret Key</label>
-      <div class="input-row">
-        <input id="secret" type="text" placeholder="Tempel secret key di sini" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false">
-        <span id="error-icon" class="hidden" title="Secret tidak valid">!</span><button id="toggle-secret" type="button" aria-label="Tampilkan atau sembunyikan secret">Lihat</button>
-        <button id="clear-btn" type="button" onclick="clearSecret()" aria-label="Hapus secret" title="Hapus secret">&times;</button>
-      </div>
-      <p id="secret-error" class="hidden">Secret key tidak valid. Gunakan hanya huruf A-Z dan angka 2-7. Spasi akan diabaikan.</p>
-      <p class="help">Secret hanya dipakai selama halaman ini terbuka. Anda juga dapat menempel link <span style="font-family:ui-monospace,monospace">otpauth://</span>.</p>
+        <div class="code-panel">
+          <div id="copy-feedback" class="opacity-0">Kode tersalin</div>
+          <p class="step"><b>2</b> Salin kode Anda</p>
+          <button type="button" class="code-btn" onclick="copyCode()" aria-label="Salin kode 6 digit">
+            <span id="code"><span>-</span><span>-</span><span>-</span><span>-</span><span>-</span><span>-</span></span>
+            <span class="copy-hint">Ketuk kode untuk menyalin</span>
+          </button>
+          <div class="progress" aria-hidden="true"><div id="progress-bar"></div></div>
+          <div class="timer">Kode berganti dalam <span id="timer-sec">30s</span></div>
+        </div>
 
-      <div class="code-actions"><button type="button" class="btn btn-primary" onclick="copyCode()">Salin Kode</button></div>
-      <div class="actions">
-        <button type="button" class="btn btn-primary" onclick="copyShareLink()">Salin Link Akses</button>
-        <a class="btn btn-secondary" href="https://sociabuzz.com/pebrian002" target="_blank" rel="noopener noreferrer">Support</a>
+        <div class="code-actions"><button type="button" class="btn btn-primary" onclick="copyCode()">Salin Kode</button></div>
+        <div class="actions">
+          <button type="button" class="btn btn-primary" onclick="copyShareLink()">Salin Link Akses</button>
+          <a class="btn btn-secondary" href="https://sociabuzz.com/pebrian002" target="_blank" rel="noopener noreferrer">Support</a>
+        </div>
+        <p class="privacy">Kode mengikuti jam perangkat. Jika ditolak, aktifkan tanggal &amp; waktu otomatis.<br>Link akses berisi secret key, jangan bagikan sembarangan.</p>
       </div>
-      <p class="privacy">Kode mengikuti jam perangkat. Jika ditolak, aktifkan pengaturan tanggal dan waktu otomatis.<br>Link akses berisi secret key. Simpan dan bagikan hanya kepada orang yang Anda percaya.</p>
     </section>
   </div>
 </main>
@@ -328,7 +383,7 @@ footer a{color:#486581;text-decoration:none;margin-right:16px}
     const secretInput = document.getElementById("secret");
     const codeDisplay = document.getElementById("code");
     const timerSec = document.getElementById("timer-sec");
-    const progressRing = document.getElementById("progress-ring");
+    const progressBar = document.getElementById("progress-bar");
     const errorDiv = document.getElementById("secret-error");
     const errorIcon = document.getElementById("error-icon");
     const copyFeedback = document.getElementById("copy-feedback");
@@ -364,7 +419,7 @@ footer a{color:#486581;text-decoration:none;margin-right:16px}
         codeDisplay.style.opacity = '0.4';
         codeDisplay.style.transform = 'scale(0.96)';
         _codeAnimTimeout = setTimeout(() => {
-          codeDisplay.textContent = newCode === '------' ? newCode : newCode.slice(0,3) + ' ' + newCode.slice(3);
+          codeDisplay.innerHTML = [...newCode].map((d,i) => `<span style="animation-delay:${i*45}ms">${d}</span>`).join('');
           codeDisplay.style.opacity = '1';
           codeDisplay.style.transform = 'scale(1)';
           _codeAnimTimeout = null;
@@ -376,11 +431,10 @@ footer a{color:#486581;text-decoration:none;margin-right:16px}
       timerSec.textContent = `${remain}s`;
 
       const ratio = remain / 30;
-      progressRing.style.strokeDashoffset = String(RING_CIRCUMFERENCE * (1 - ratio));
+      progressBar.style.width = (ratio*100) + "%";
 
       const isUrgent = remain <= 5;
-      progressRing.classList.toggle("stroke-red-500", isUrgent);
-      progressRing.classList.toggle("stroke-white", !isUrgent);
+      progressBar.classList.toggle("urgent", isUrgent);
       codeDisplay.classList.toggle("text-red-400", isUrgent);
       codeDisplay.classList.toggle("text-white", !isUrgent);
     }
