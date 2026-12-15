@@ -1,0 +1,859 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#09090b">
+  <meta name="description" content="Client-side 2FA authenticator oleh FStore Official">
+  <title>Authenticator — FStore Official</title>
+
+  <!-- ============ PWA ============ -->
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="logo.png">
+  <link rel="icon" type="image/png" href="logo.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Authenticator">
+  <meta name="mobile-web-app-capable" content="yes">
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --bg-body: #09090b;
+      --border: #27272a;
+    }
+
+    html { -webkit-text-size-adjust: 100%; }
+    body {
+      background-color: var(--bg-body);
+      color: #fafafa;
+      -webkit-font-smoothing: antialiased;
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior-y: none;
+    }
+
+    input, button, summary { font-size: 16px; }
+
+    .field {
+      background: rgba(24, 24, 27, 0.6);
+      border: 1px solid var(--border);
+      color: #fff;
+      transition: border-color .2s ease, background .2s ease, box-shadow .2s ease;
+    }
+    .field:focus {
+      border-color: #52525b;
+      background: #18181b;
+      outline: none;
+      box-shadow: 0 0 0 3px rgba(255,255,255,0.05);
+    }
+    .field.error {
+      border-color: #ef4444;
+      box-shadow: 0 0 0 3px rgba(239,68,68,0.15);
+    }
+
+    .card {
+      background: linear-gradient(180deg, rgba(24,24,27,0.75) 0%, rgba(9,9,11,0.6) 100%);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255,255,255,0.06);
+      box-shadow:
+        0 1px 0 0 rgba(255,255,255,0.04) inset,
+        0 20px 40px -20px rgba(0,0,0,0.8);
+    }
+
+    #progress-ring {
+      transition: stroke-dashoffset 0.5s linear, stroke 0.3s ease;
+    }
+
+    #code {
+      transition: opacity .18s ease, transform .18s ease, color .3s ease;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.08em;
+    }
+
+    @keyframes toastIn {
+      from { transform: translateY(-12px) scale(0.96); opacity: 0; }
+      to   { transform: translateY(0) scale(1); opacity: 1; }
+    }
+    @keyframes toastOut {
+      from { transform: translateY(0) scale(1); opacity: 1; }
+      to   { transform: translateY(-8px) scale(0.98); opacity: 0; }
+    }
+    .toast-enter { animation: toastIn .28s cubic-bezier(0.34,1.56,0.64,1) forwards; }
+    .toast-exit  { animation: toastOut .22s ease forwards; }
+
+    #menu-overlay { pointer-events: none; }
+    #menu-overlay[data-open="true"] { pointer-events: auto; }
+
+    #menu-backdrop { opacity: 0; transition: opacity .25s ease; }
+    #menu-overlay[data-open="true"] #menu-backdrop { opacity: 1; }
+
+    #menu-panel {
+      transform: translateY(100%);
+      opacity: 0;
+      transition: transform .35s cubic-bezier(.32,.72,0,1), opacity .25s ease;
+      padding-bottom: env(safe-area-inset-bottom, 0);
+    }
+    #menu-overlay[data-open="true"] #menu-panel {
+      transform: translateY(0);
+      opacity: 1;
+    }
+
+    @media (min-width: 640px) {
+      #menu-panel {
+        transform: translateY(-6px) scale(0.98);
+        transform-origin: top right;
+      }
+      #menu-overlay[data-open="true"] #menu-panel {
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    summary { list-style: none; }
+    summary::-webkit-details-marker { display: none; }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: .01ms !important;
+        transition-duration: .01ms !important;
+      }
+    }
+
+    .ring-rotate { transform: rotate(-90deg); transform-origin: center; }
+
+    /* Install banner: slide up dari bawah */
+    @keyframes slideUpBanner {
+      from { transform: translateY(120%); opacity: 0; }
+      to   { transform: translateY(0); opacity: 1; }
+    }
+    #install-banner.show { animation: slideUpBanner .35s cubic-bezier(.32,.72,0,1) forwards; }
+    #install-banner.hide { transition: transform .25s ease, opacity .25s ease; transform: translateY(120%); opacity: 0; }
+  </style>
+  <link rel="stylesheet" href="../assets/fstore.css">
+</head>
+
+<body class="min-h-[100dvh] w-full flex flex-col font-sans antialiased">
+
+  <!-- ===================== HEADER ===================== -->
+  <header class="sticky top-0 z-40 backdrop-blur-xl bg-zinc-950/70 border-b border-zinc-900/80">
+    <div class="max-w-md mx-auto w-full px-5 h-16 flex items-center justify-between">
+      <div class="flex items-center gap-3 min-w-0">
+        <img src="logo.png" alt="FStore" class="w-9 h-9 object-contain shrink-0">
+        <div class="min-w-0">
+          <h1 class="text-sm font-semibold text-white leading-tight truncate">Authenticator</h1>
+          <p class="text-[10px] text-zinc-500 leading-tight truncate">FStore Official</p>
+        </div>
+      </div>
+
+      <button id="menu-btn" type="button"
+              class="w-10 h-10 -mr-2 rounded-full flex items-center justify-center text-zinc-400 hover:text-white hover:bg-zinc-900 active:scale-95 transition-all"
+              aria-label="Buka menu">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 7h16M4 12h16M4 17h16" />
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- ===================== MAIN ===================== -->
+  <main class="flex-1 w-full max-w-md mx-auto px-5 pt-6 pb-[calc(env(safe-area-inset-bottom,0px)+2rem)]">
+
+    <!-- ============ CODE CARD ============ -->
+    <section class="card rounded-3xl p-6 relative overflow-hidden">
+      <div id="copy-feedback"
+           class="absolute inset-0 z-20 rounded-3xl flex items-center justify-center bg-zinc-950/85 backdrop-blur-md opacity-0 pointer-events-none transition-opacity duration-200">
+        <div class="flex flex-col items-center gap-2">
+          <div class="w-11 h-11 rounded-full bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center">
+            <svg class="w-5 h-5 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+            </svg>
+          </div>
+          <span class="text-xs font-medium text-zinc-300">Kode tersalin</span>
+        </div>
+      </div>
+
+      <button type="button" onclick="copyCode()" class="block w-full group" aria-label="Salin kode 6 digit">
+        <div class="relative w-56 h-56 sm:w-64 sm:h-64 mx-auto">
+          <svg class="w-full h-full ring-rotate" viewBox="0 0 100 100" fill="none">
+            <circle cx="50" cy="50" r="46" stroke-width="1.5" class="stroke-zinc-800/80" />
+            <circle id="progress-ring"
+                    cx="50" cy="50" r="46"
+                    stroke-width="1.5"
+                    stroke-linecap="round"
+                    class="stroke-white"
+                    stroke-dasharray="289"
+                    stroke-dashoffset="0" />
+          </svg>
+
+          <div class="absolute inset-0 flex flex-col items-center justify-center gap-1 select-none">
+            <span class="text-[10px] uppercase tracking-[0.25em] text-zinc-500 font-medium">Your Code</span>
+            <div id="code" class="font-mono text-4xl sm:text-5xl font-medium text-white tabular-nums">
+              ------
+            </div>
+            <span class="text-[10px] uppercase tracking-[0.15em] text-zinc-600 font-medium mt-1">
+              Tap untuk salin
+            </span>
+          </div>
+        </div>
+      </button>
+
+      <div class="mt-5 flex items-center justify-center gap-1.5 text-[11px] text-zinc-500">
+        <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 2m6-2a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+        <span>Refresh dalam</span>
+        <span id="timer-sec" class="font-mono text-zinc-300 tabular-nums">30s</span>
+      </div>
+    </section>
+
+    <!-- ============ INPUT ============ -->
+    <section class="mt-5">
+      <label for="secret" class="block text-[11px] uppercase tracking-wider text-zinc-500 font-medium mb-2 px-1">
+        Secret Key
+      </label>
+
+      <div class="relative">
+        <input id="secret" type="text" placeholder="Paste atau ketik secret key"
+               autocomplete="off" autocorrect="off" autocapitalize="characters"
+               spellcheck="false" inputmode="text"
+               class="field w-full h-14 rounded-2xl pl-4 pr-20 font-mono text-sm tracking-wider placeholder:text-zinc-600 placeholder:font-sans placeholder:tracking-normal placeholder:text-[13px]">
+
+        <div class="absolute right-1.5 top-1/2 -translate-y-1/2 flex items-center gap-0.5">
+          <div id="error-icon" class="hidden w-8 h-8 flex items-center justify-center text-red-500" title="Secret tidak valid">
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+            </svg>
+          </div>
+
+          <button id="clear-btn" type="button" onclick="clearSecret()"
+                  class="w-10 h-10 rounded-full flex items-center justify-center text-zinc-600 hover:text-zinc-200 hover:bg-zinc-800/50 active:scale-95 transition-all"
+                  aria-label="Hapus secret" title="Hapus secret">
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <p id="secret-error" class="hidden text-[11px] text-red-400 px-2 mt-2 leading-relaxed">
+        Secret key tidak valid. Gunakan hanya huruf A–Z dan angka 2–7 (spasi diabaikan).
+      </p>
+    </section>
+
+    <!-- ============ ACTIONS ============ -->
+    <section class="mt-4 grid grid-cols-2 gap-3">
+      <button type="button" onclick="copyShareLink()"
+              class="h-12 rounded-2xl bg-white text-black font-semibold text-[13px] flex items-center justify-center gap-2 hover:bg-zinc-200 active:scale-[0.97] transition-all">
+        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
+        </svg>
+        Share Key
+      </button>
+
+      <!-- ✅ Support link diubah ke Sociabuzz -->
+      <a href="https://sociabuzz.com/pebrian002" target="_blank" rel="noopener noreferrer"
+         class="h-12 rounded-2xl bg-zinc-900/60 border border-zinc-800 text-zinc-300 font-semibold text-[13px] flex items-center justify-center gap-2 hover:text-white hover:border-zinc-700 hover:bg-zinc-900 active:scale-[0.97] transition-all">
+        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
+        </svg>
+        Support
+      </a>
+    </section>
+
+    <!-- ============ GUIDE ============ -->
+    <details class="group mt-6 rounded-2xl border border-zinc-800/60 bg-zinc-900/30 overflow-hidden">
+      <summary class="flex items-center justify-between gap-3 px-4 py-3.5 cursor-pointer select-none active:bg-zinc-900/60 transition-colors">
+        <div class="flex items-center gap-2.5">
+          <svg class="w-4 h-4 text-zinc-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          <span class="text-[13px] font-medium text-zinc-300">Panduan Penggunaan</span>
+        </div>
+        <svg class="w-4 h-4 text-zinc-500 transition-transform duration-300 group-open:rotate-180 shrink-0"
+             fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+        </svg>
+      </summary>
+
+      <div class="px-4 pb-4 pt-1 space-y-4 border-t border-zinc-800/60">
+        <div class="flex gap-3 pt-3">
+          <div class="w-6 h-6 shrink-0 flex items-center justify-center rounded-full bg-emerald-500/10 text-emerald-400 text-[11px] font-bold border border-emerald-500/25">1</div>
+          <div class="min-w-0">
+            <p class="text-[13px] font-medium text-white mb-1">Via Link Akses</p>
+            <p class="text-[12px] text-zinc-500 leading-relaxed">
+              Jika menerima <span class="text-zinc-300 font-medium">Link Akses Penuh</span> dari Admin/CS, cukup buka link tersebut. Secret akan otomatis terisi dan kode langsung muncul.
+            </p>
+          </div>
+        </div>
+
+        <div class="flex gap-3">
+          <div class="w-6 h-6 shrink-0 flex items-center justify-center rounded-full bg-blue-500/10 text-blue-400 text-[11px] font-bold border border-blue-500/25">2</div>
+          <div class="min-w-0">
+            <p class="text-[13px] font-medium text-white mb-1">Input Manual</p>
+            <p class="text-[12px] text-zinc-500 leading-relaxed">
+              Punya secret key dalam bentuk teks? Tempelkan ke kolom di atas. Kode akan muncul dan diperbarui otomatis setiap 30 detik.
+            </p>
+          </div>
+        </div>
+
+        <div class="flex gap-3">
+          <div class="w-6 h-6 shrink-0 flex items-center justify-center rounded-full bg-amber-500/10 text-amber-400 text-[11px] font-bold border border-amber-500/25">3</div>
+          <div class="min-w-0">
+            <p class="text-[13px] font-medium text-white mb-1">Install sebagai Aplikasi</p>
+            <p class="text-[12px] text-zinc-500 leading-relaxed">
+              Buka menu <span class="text-zinc-300 font-medium">☰ → Install App</span>, atau pada browser Chrome/Edge gunakan opsi <em>"Add to Home Screen"</em>. Setelah terpasang, aplikasi bisa dibuka offline.
+            </p>
+          </div>
+        </div>
+      </div>
+    </details>
+
+    <footer class="mt-8 text-center">
+      <p class="text-[10px] text-zinc-600 font-medium tracking-wide">
+        &copy; 2025 FStore Official
+      </p>
+      <p class="text-[10px] text-zinc-700 mt-1">
+        Client-side 2FA · Secret tidak disimpan di perangkat
+      </p>
+    </footer>
+  </main>
+
+  <!-- ===================== MENU OVERLAY ===================== -->
+  <div id="menu-overlay" data-open="false" class="fixed inset-0 z-[60] hidden">
+    <div id="menu-backdrop" class="absolute inset-0 bg-black/70 backdrop-blur-sm"></div>
+
+    <div id="menu-panel"
+         class="absolute left-0 right-0 bottom-0
+                sm:left-auto sm:right-5 sm:top-20 sm:bottom-auto sm:w-80
+                bg-zinc-900 sm:bg-zinc-900/95 sm:backdrop-blur-xl
+                border-t sm:border border-zinc-800
+                rounded-t-[28px] sm:rounded-2xl
+                shadow-2xl shadow-black/60
+                max-h-[85vh] overflow-y-auto">
+
+      <div class="sm:hidden flex justify-center pt-3 pb-1">
+        <div class="w-10 h-1 rounded-full bg-zinc-700"></div>
+      </div>
+
+      <div class="py-2">
+
+        <!-- ✅ Install App Button (muncul saat installable) -->
+        <div id="install-section" class="hidden px-3 pt-2 pb-3">
+          <button id="install-btn" type="button"
+                  class="w-full flex items-center gap-3.5 px-4 py-3.5 rounded-2xl bg-gradient-to-br from-emerald-500/15 to-emerald-500/5 border border-emerald-500/25 text-emerald-300 hover:from-emerald-500/20 hover:to-emerald-500/10 active:scale-[0.98] transition-all text-left">
+            <div class="w-9 h-9 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center shrink-0">
+              <svg class="w-4 h-4 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v12m0 0l-4-4m4 4l4-4M4 20h16" />
+              </svg>
+            </div>
+            <div class="min-w-0 flex-1">
+              <p class="font-semibold text-[14px] text-white leading-tight">Install App</p>
+              <p class="text-[11px] text-emerald-400/80 leading-tight mt-0.5">Pasang ke home screen</p>
+            </div>
+          </button>
+        </div>
+
+        <div class="px-5 py-2 text-[10px] font-semibold text-zinc-500 uppercase tracking-[0.2em]">
+          Navigasi
+        </div>
+
+        <a href="/toko" class="flex items-center gap-3.5 px-5 py-3.5 text-[14px] text-zinc-300 hover:bg-zinc-800/60 active:bg-zinc-800 transition-colors">
+          <div class="w-9 h-9 rounded-xl bg-zinc-800/60 flex items-center justify-center shrink-0">
+            <svg class="w-4 h-4 text-zinc-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
+            </svg>
+          </div>
+          <span class="font-medium">Toko FStore</span>
+          <svg class="w-4 h-4 text-zinc-600 ml-auto" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+          </svg>
+        </a>
+
+        <a href="/" class="flex items-center gap-3.5 px-5 py-3.5 text-[14px] text-zinc-300 hover:bg-zinc-800/60 active:bg-zinc-800 transition-colors">
+          <div class="w-9 h-9 rounded-xl bg-zinc-800/60 flex items-center justify-center shrink-0">
+            <svg class="w-4 h-4 text-zinc-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+            </svg>
+          </div>
+          <span class="font-medium">FStore Mail</span>
+          <svg class="w-4 h-4 text-zinc-600 ml-auto" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+          </svg>
+        </a>
+
+        <div class="px-5 mt-3 mb-1">
+          <span class="text-[10px] font-semibold text-zinc-500 uppercase tracking-[0.2em]">Sosial Media</span>
+        </div>
+
+        <a href="https://wa.me/6285133334542" target="_blank" rel="noopener noreferrer"
+           class="flex items-center gap-3.5 px-5 py-3.5 text-[14px] text-zinc-300 hover:bg-zinc-800/60 active:bg-zinc-800 transition-colors">
+          <div class="w-9 h-9 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center shrink-0">
+            <svg class="w-4 h-4 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
+            </svg>
+          </div>
+          <span class="font-medium">WhatsApp</span>
+          <svg class="w-4 h-4 text-zinc-600 ml-auto" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+          </svg>
+        </a>
+
+        <!-- ✅ Support / Sociabuzz juga ditambahkan di menu -->
+        <a href="https://sociabuzz.com/pebrian002" target="_blank" rel="noopener noreferrer"
+           class="flex items-center gap-3.5 px-5 py-3.5 text-[14px] text-zinc-300 hover:bg-zinc-800/60 active:bg-zinc-800 transition-colors">
+          <div class="w-9 h-9 rounded-xl bg-pink-500/10 border border-pink-500/20 flex items-center justify-center shrink-0">
+            <svg class="w-4 h-4 text-pink-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
+            </svg>
+          </div>
+          <span class="font-medium">Support (Sociabuzz)</span>
+          <svg class="w-4 h-4 text-zinc-600 ml-auto" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+          </svg>
+        </a>
+
+        <a href="https://x.com/F_StoreOfficial" target="_blank" rel="noopener noreferrer"
+           class="flex items-center gap-3.5 px-5 py-3.5 text-[14px] text-zinc-300 hover:bg-zinc-800/60 active:bg-zinc-800 transition-colors">
+          <div class="w-9 h-9 rounded-xl bg-sky-500/10 border border-sky-500/20 flex items-center justify-center shrink-0">
+            <svg class="w-4 h-4 text-sky-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M23 3a10.9 10.9 0 01-3.14 1.53 4.48 4.48 0 00-7.86 3v1A10.66 10.66 0 013 4s-4 9 5 13a11.64 11.64 0 01-7 2c9 5 20 0 20-11.5a4.5 4.5 0 00-.08-.83A7.72 7.72 0 0023 3z" />
+            </svg>
+          </div>
+          <span class="font-medium">Twitter / X</span>
+          <svg class="w-4 h-4 text-zinc-600 ml-auto" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+          </svg>
+        </a>
+
+        <div class="flex items-center gap-3.5 px-5 py-3.5 text-[14px] text-zinc-500 cursor-default">
+          <div class="w-9 h-9 rounded-xl bg-zinc-800/40 flex items-center justify-center shrink-0">
+            <svg class="w-4 h-4 text-zinc-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <rect x="2" y="2" width="20" height="20" rx="5" ry="5" />
+              <circle cx="12" cy="12" r="3" />
+              <circle cx="18" cy="6" r="1" fill="currentColor" stroke="none" />
+            </svg>
+          </div>
+          <span>Instagram</span>
+          <span class="ml-auto text-[10px] font-medium text-zinc-500 bg-zinc-800/80 px-2 py-0.5 rounded-full">Soon</span>
+        </div>
+
+        <div class="flex items-center gap-3.5 px-5 py-3.5 text-[14px] text-zinc-500 cursor-default">
+          <div class="w-9 h-9 rounded-xl bg-zinc-800/40 flex items-center justify-center shrink-0">
+            <svg class="w-4 h-4 text-zinc-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M18 2h-3a5 5 0 00-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 011-1h3z" />
+            </svg>
+          </div>
+          <span>Facebook</span>
+          <span class="ml-auto text-[10px] font-medium text-zinc-500 bg-zinc-800/80 px-2 py-0.5 rounded-full">Soon</span>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== INSTALL BANNER (muncul jika installable & belum ditutup) ===================== -->
+  <div id="install-banner"
+       class="fixed left-3 right-3 z-50 hidden
+              bg-zinc-900/95 backdrop-blur-xl border border-zinc-800
+              rounded-2xl shadow-2xl shadow-black/60
+              p-3.5 flex items-center gap-3"
+       style="bottom: calc(env(safe-area-inset-bottom, 0px) + 1rem); max-width: 26rem; margin-inline: auto;">
+
+    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500/20 to-emerald-500/5 border border-emerald-500/25 flex items-center justify-center shrink-0">
+      <svg class="w-5 h-5 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v12m0 0l-4-4m4 4l4-4M4 20h16" />
+      </svg>
+    </div>
+
+    <div class="flex-1 min-w-0">
+      <p class="text-[13px] font-semibold text-white leading-tight">Install Aplikasi</p>
+      <p class="text-[11px] text-zinc-500 leading-tight mt-0.5 truncate">Akses cepat & offline dari home screen</p>
+    </div>
+
+    <button id="install-banner-action"
+            class="h-9 px-3.5 rounded-xl bg-white text-black text-[12px] font-semibold hover:bg-zinc-200 active:scale-[0.97] transition-all shrink-0">
+      Install
+    </button>
+
+    <button id="install-banner-close"
+            class="w-8 h-8 rounded-full flex items-center justify-center text-zinc-500 hover:text-white hover:bg-zinc-800 active:scale-95 transition-all shrink-0"
+            aria-label="Tutup">
+      <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+      </svg>
+    </button>
+  </div>
+
+  <!-- ===================== TOAST ===================== -->
+  <div id="toast-container"
+       class="fixed top-4 left-0 right-0 z-[100] flex flex-col items-center gap-2 px-4 pointer-events-none"
+       style="padding-top: calc(env(safe-area-inset-top,0px) + 1rem);">
+  </div>
+
+  <script>
+    // ============================================================
+    // BASE32 & TOTP
+    // ============================================================
+    function normalizeSecret(str) {
+      return (str || '').replace(/\s+/g, '').toUpperCase();
+    }
+    function isValidBase32(str) {
+      return /^[A-Z2-7]+=*$/.test(normalizeSecret(str));
+    }
+    function base32ToBytes(base32) {
+      const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+      let bits = "", bytes = [];
+      base32 = normalizeSecret(base32).replace(/=+$/, "");
+      for (const char of base32) {
+        const val = alphabet.indexOf(char);
+        if (val < 0) continue;
+        bits += val.toString(2).padStart(5, "0");
+      }
+      for (let i = 0; i + 8 <= bits.length; i += 8) {
+        bytes.push(parseInt(bits.substr(i, 8), 2));
+      }
+      return new Uint8Array(bytes);
+    }
+
+    let _lastSecret = null, _lastWindow = -1, _cachedCode = "------";
+
+    async function generateTOTP(secret) {
+      if (!secret || !isValidBase32(secret)) return "------";
+      if (!crypto || !crypto.subtle) return "------";
+
+      const epoch = Math.floor(Date.now() / 1000);
+      const counter = Math.floor(epoch / 30);
+
+      if (secret === _lastSecret && counter === _lastWindow && _cachedCode !== "------") {
+        return _cachedCode;
+      }
+
+      try {
+        const keyBytes = base32ToBytes(secret);
+        if (keyBytes.length === 0) return "------";
+
+        const buffer = new ArrayBuffer(8);
+        const view = new DataView(buffer);
+        view.setUint32(4, counter, false);
+
+        const cryptoKey = await crypto.subtle.importKey(
+          "raw", keyBytes, { name: "HMAC", hash: "SHA-1" }, false, ["sign"]
+        );
+        const hmac = new Uint8Array(await crypto.subtle.sign("HMAC", cryptoKey, buffer));
+        const offset = hmac[hmac.length - 1] & 0xf;
+        const code = (
+          ((hmac[offset] & 0x7f) << 24) |
+          ((hmac[offset + 1] & 0xff) << 16) |
+          ((hmac[offset + 2] & 0xff) << 8) |
+          (hmac[offset + 3] & 0xff)
+        ) % 1000000;
+        const result = code.toString().padStart(6, "0");
+
+        _lastSecret = secret;
+        _lastWindow = counter;
+        _cachedCode = result;
+        return result;
+      } catch (e) {
+        console.error("TOTP Error:", e);
+        return "------";
+      }
+    }
+
+    function resetTotpCache() {
+      _lastSecret = null; _lastWindow = -1; _cachedCode = "------";
+    }
+
+    // ============================================================
+    // CLIPBOARD
+    // ============================================================
+    async function copyToClipboard(text) {
+      try {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(text);
+          return true;
+        }
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0;';
+        document.body.appendChild(ta);
+        ta.select();
+        ta.setSelectionRange(0, ta.value.length);
+        const ok = document.execCommand('copy');
+        ta.remove();
+        return ok;
+      } catch (e) { console.error("Copy failed:", e); return false; }
+    }
+
+    // ============================================================
+    // DOM
+    // ============================================================
+    const secretInput = document.getElementById("secret");
+    const codeDisplay = document.getElementById("code");
+    const timerSec = document.getElementById("timer-sec");
+    const progressRing = document.getElementById("progress-ring");
+    const errorDiv = document.getElementById("secret-error");
+    const errorIcon = document.getElementById("error-icon");
+    const copyFeedback = document.getElementById("copy-feedback");
+
+    const RING_CIRCUMFERENCE = 2 * Math.PI * 46;
+
+    // Secret hanya disimpan di memori halaman, tidak di localStorage.
+    function removeStoredSecret() { try { localStorage.removeItem('wap_secret'); } catch (e) {} }
+
+    function validateSecret(secret) {
+      if (!secret) {
+        errorDiv.classList.add('hidden');
+        errorIcon.classList.add('hidden');
+        secretInput.classList.remove('error');
+        return true;
+      }
+      const ok = isValidBase32(secret);
+      errorDiv.classList.toggle('hidden', ok);
+      errorIcon.classList.toggle('hidden', ok);
+      secretInput.classList.toggle('error', !ok);
+      return ok;
+    }
+
+    let _codeAnimTimeout = null;
+
+    async function updateCode() {
+      const secret = secretInput.value.trim();
+      const valid = validateSecret(secret);
+      const newCode = (!valid && secret !== "") ? "------" : await generateTOTP(secret);
+
+      if (codeDisplay.textContent.trim() !== newCode) {
+        if (_codeAnimTimeout) clearTimeout(_codeAnimTimeout);
+        codeDisplay.style.opacity = '0.4';
+        codeDisplay.style.transform = 'scale(0.96)';
+        _codeAnimTimeout = setTimeout(() => {
+          codeDisplay.textContent = newCode;
+          codeDisplay.style.opacity = '1';
+          codeDisplay.style.transform = 'scale(1)';
+          _codeAnimTimeout = null;
+        }, 150);
+      }
+
+      const epoch = Math.floor(Date.now() / 1000);
+      const remain = 30 - (epoch % 30);
+      timerSec.textContent = `${remain}s`;
+
+      const ratio = remain / 30;
+      progressRing.style.strokeDashoffset = String(RING_CIRCUMFERENCE * (1 - ratio));
+
+      const isUrgent = remain <= 5;
+      progressRing.classList.toggle("stroke-red-500", isUrgent);
+      progressRing.classList.toggle("stroke-white", !isUrgent);
+      codeDisplay.classList.toggle("text-red-400", isUrgent);
+      codeDisplay.classList.toggle("text-white", !isUrgent);
+    }
+
+    async function copyCode() {
+      const code = codeDisplay.textContent.trim();
+      if (!code || code === "------") return;
+      const ok = await copyToClipboard(code);
+      if (ok) {
+        copyFeedback.classList.remove('opacity-0');
+        setTimeout(() => copyFeedback.classList.add('opacity-0'), 1100);
+      }
+    }
+
+    function showToast(message, duration = 3000) {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      toast.className = 'bg-zinc-900 border border-zinc-700 text-white px-4 py-2.5 rounded-2xl shadow-xl shadow-black/40 text-[13px] font-medium pointer-events-auto toast-enter max-w-[92vw] text-center backdrop-blur-xl';
+      toast.textContent = message;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.classList.remove('toast-enter');
+        toast.classList.add('toast-exit');
+        toast.addEventListener('animationend', () => toast.remove());
+      }, duration);
+    }
+
+    async function copyShareLink() {
+      const secret = normalizeSecret(secretInput.value);
+      if (!secret) { showToast("⚠️ Masukkan Secret Key terlebih dahulu"); return; }
+      if (!isValidBase32(secret)) { showToast("⚠️ Secret Key tidak valid"); return; }
+
+      const url = `${window.location.origin}${window.location.pathname}#key=${encodeURIComponent(secret)}`;
+      const ok = await copyToClipboard(url);
+      showToast(ok ? "✅ Link disalin. Jaga link ini: link berisi secret key Anda." : "❌ Gagal menyalin link", ok ? 5000 : 4500);
+    }
+
+    function clearSecret() {
+      secretInput.value = '';
+      removeStoredSecret();
+      validateSecret('');
+      resetTotpCache();
+      updateCode();
+      showToast("🧹 Secret dihapus", 1800);
+    }
+
+    // ============================================================
+    // MENU
+    // ============================================================
+    const menuBtn = document.getElementById('menu-btn');
+    const menuOverlay = document.getElementById('menu-overlay');
+    const menuBackdrop = document.getElementById('menu-backdrop');
+
+    function openMenu() {
+      menuOverlay.classList.remove('hidden');
+      requestAnimationFrame(() => { menuOverlay.dataset.open = 'true'; });
+      document.body.style.overflow = 'hidden';
+    }
+    function closeMenu() {
+      menuOverlay.dataset.open = 'false';
+      document.body.style.overflow = '';
+      setTimeout(() => menuOverlay.classList.add('hidden'), 350);
+    }
+
+    menuBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (menuOverlay.dataset.open === 'true') closeMenu();
+      else openMenu();
+    });
+    menuBackdrop.addEventListener('click', closeMenu);
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && menuOverlay.dataset.open === 'true') closeMenu();
+    });
+
+    // ============================================================
+    // PWA: Service Worker + Install Prompt
+    // ============================================================
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('sw.js').catch((err) => {
+          console.warn('SW registration failed:', err);
+        });
+      });
+    }
+
+    let deferredPrompt = null;
+    const installSection = document.getElementById('install-section');
+    const installBtn = document.getElementById('install-btn');
+    const installBanner = document.getElementById('install-banner');
+    const installBannerAction = document.getElementById('install-banner-action');
+    const installBannerClose = document.getElementById('install-banner-close');
+
+    // Cek apakah sudah installed (standalone)
+    function isStandalone() {
+      return window.matchMedia('(display-mode: standalone)').matches ||
+             window.navigator.standalone === true;
+    }
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+
+      // Tampilkan tombol di menu
+      installSection.classList.remove('hidden');
+
+      // Tampilkan banner (kalau user belum pernah menutupnya)
+      const dismissed = localStorage.getItem('install_banner_dismissed');
+      if (!dismissed && !isStandalone()) {
+        installBanner.classList.remove('hidden');
+        // trigger animation
+        requestAnimationFrame(() => installBanner.classList.add('show'));
+      }
+    });
+
+    async function triggerInstall() {
+      if (!deferredPrompt) {
+        // Fallback: instruksi manual
+        showToast("Buka menu browser → 'Add to Home Screen'", 4000);
+        return;
+      }
+      deferredPrompt.prompt();
+      const { outcome } = await deferredPrompt.userChoice;
+      if (outcome === 'accepted') {
+        showToast("✅ Aplikasi berhasil dipasang", 3000);
+      }
+      deferredPrompt = null;
+      installSection.classList.add('hidden');
+      hideInstallBanner();
+    }
+
+    function hideInstallBanner() {
+      installBanner.classList.remove('show');
+      installBanner.classList.add('hide');
+      setTimeout(() => installBanner.classList.add('hidden'), 300);
+    }
+
+    installBtn?.addEventListener('click', triggerInstall);
+    installBannerAction?.addEventListener('click', triggerInstall);
+    installBannerClose?.addEventListener('click', () => {
+      localStorage.setItem('install_banner_dismissed', '1');
+      hideInstallBanner();
+    });
+
+    window.addEventListener('appinstalled', () => {
+      showToast("✅ Aplikasi dipasang", 2500);
+      installSection.classList.add('hidden');
+      hideInstallBanner();
+      deferredPrompt = null;
+    });
+
+    // ============================================================
+    // INIT
+    // ============================================================
+    window.addEventListener('load', () => {
+      if (!window.isSecureContext || !crypto || !crypto.subtle) {
+        showToast("⚠️ Halaman harus via HTTPS agar kode 2FA bisa dibuat", 6000);
+      }
+
+      // Hapus secret lama yang mungkin tersimpan oleh versi sebelumnya.
+      removeStoredSecret();
+
+      const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+      const queryParams = new URLSearchParams(window.location.search);
+      const urlKey = hashParams.get('key') || queryParams.get('key');
+
+      if (urlKey) {
+        secretInput.value = normalizeSecret(urlKey);
+        resetTotpCache();
+        window.history.replaceState({}, document.title, window.location.pathname);
+      }
+
+      updateCode();
+      setInterval(updateCode, 1000);
+
+      secretInput.addEventListener('input', () => {
+        const secret = secretInput.value.trim();
+        validateSecret(secret);
+        resetTotpCache();
+        updateCode();
+      });
+
+      secretInput.addEventListener('paste', (e) => {
+        const text = (e.clipboardData || window.clipboardData).getData('text');
+        if (!text) return;
+        e.preventDefault();
+        const normalized = normalizeSecret(text);
+        secretInput.value = normalized;
+        validateSecret(normalized);
+        resetTotpCache();
+        updateCode();
+      });
+    });
+  </script>
+  <script src="../assets/fstore.js" defer></script>
+</body>
+</html>

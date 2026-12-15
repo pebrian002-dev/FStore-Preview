@@ -1,0 +1,866 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=5.0">
+<meta name="theme-color" content="#09090b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="format-detection" content="telephone=no">
+<meta name="description" content="QR Decoder Google Authenticator — FStore Official">
+<title>QR Decoder — FStore Official</title>
+
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        fontFamily: {
+          sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace'],
+        },
+      },
+    },
+  };
+</script>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/protobufjs@7.2.5/dist/protobuf.min.js"></script>
+
+<style>
+  /* ============================================================
+     MOBILE-FIRST BASE
+     ============================================================ */
+  :root {
+    --bg-body: #09090b;
+    --border: #27272a;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --safe-left: env(safe-area-inset-left, 0px);
+    --safe-right: env(safe-area-inset-right, 0px);
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: var(--bg-body);
+    color: #fafafa;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    -webkit-tap-highlight-color: transparent;
+    overscroll-behavior-y: none;
+    overflow-x: hidden;
+    /* Prevent horizontal scroll di mobile */
+    width: 100%;
+    max-width: 100vw;
+  }
+
+  /* ============================================================
+     PREVENT ZOOM ON INPUT FOCUS (iOS) - font minimal 16px
+     ============================================================ */
+  input, textarea, select, button {
+    font-size: 16px;
+  }
+  @media (min-width: 640px) {
+    input, textarea, select, button { font-size: inherit; }
+  }
+
+  /* ============================================================
+     FORM FIELD
+     ============================================================ */
+  .field {
+    background: rgba(24, 24, 27, 0.6);
+    border: 1px solid var(--border);
+    color: #fff;
+    transition: border-color .2s ease, background .2s ease, box-shadow .2s ease;
+    -webkit-appearance: none;
+    appearance: none;
+  }
+  .field:focus {
+    border-color: #52525b;
+    background: #18181b;
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(255,255,255,0.05);
+  }
+
+  /* ============================================================
+     CARD
+     ============================================================ */
+  .card {
+    background: linear-gradient(180deg, rgba(24,24,27,0.75) 0%, rgba(9,9,11,0.6) 100%);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid rgba(255,255,255,0.06);
+    box-shadow:
+      0 1px 0 0 rgba(255,255,255,0.04) inset,
+      0 20px 40px -20px rgba(0,0,0,0.8);
+  }
+
+  /* ============================================================
+     ANIMATIONS
+     ============================================================ */
+  @keyframes fadeSlide {
+    from { opacity: 0; transform: translateY(6px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  .animate-fade-slide { animation: fadeSlide .28s cubic-bezier(.32,.72,0,1) forwards; }
+
+  @keyframes scanline {
+    0%, 100% { top: 8%; opacity: 0; }
+    10%, 90% { opacity: 1; }
+    50% { top: 92%; }
+  }
+  .scan-line {
+    position: absolute; left: 0; right: 0; height: 2px;
+    background: linear-gradient(90deg, transparent, #60a5fa, transparent);
+    box-shadow: 0 0 12px #60a5fa;
+    animation: scanline 2.2s ease-in-out infinite;
+  }
+
+  summary { list-style: none; }
+  summary::-webkit-details-marker { display: none; }
+
+  #dropZone.dragover {
+    border-color: #60a5fa;
+    background: rgba(59,130,246,0.06);
+  }
+
+  .copy-success {
+    background: rgba(16,185,129,0.1) !important;
+    border-color: rgba(16,185,129,0.35) !important;
+    color: #6ee7b7 !important;
+  }
+
+  /* ============================================================
+     TAP TARGET OPTIMIZATION
+     ============================================================ */
+  button, a, [role="tab"] {
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  /* ============================================================
+     SAFE AREA UTILITIES
+     ============================================================ */
+  .pt-safe { padding-top: var(--safe-top); }
+  .pb-safe { padding-bottom: var(--safe-bottom); }
+  .pl-safe { padding-left: var(--safe-left); }
+  .pr-safe { padding-right: var(--safe-right); }
+
+  /* ============================================================
+     SCROLLBAR HIDE
+     ============================================================ */
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+  .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+  /* ============================================================
+     TEXTAREA MOBILE
+     ============================================================ */
+  textarea {
+    -webkit-appearance: none;
+    appearance: none;
+    word-break: break-all;
+    line-height: 1.55;
+  }
+
+  /* ============================================================
+     VIDEO & CANVAS
+     ============================================================ */
+  video, canvas {
+    display: block;
+    max-width: 100%;
+  }
+
+  /* ============================================================
+     RESPONSIVE BREAKPOINTS
+     ============================================================ */
+
+  /* SMALL MOBILE — 320px to 379px */
+  @media (max-width: 379px) {
+    .container-px { padding-left: 14px; padding-right: 14px; }
+    .hero-title { font-size: 20px !important; }
+    .hero-desc { font-size: 12px !important; }
+    .tab-text { font-size: 11px !important; }
+    .account-name { font-size: 12px !important; }
+    .secret-value { font-size: 12px !important; letter-spacing: 0.02em !important; }
+    .url-text { font-size: 9px !important; }
+  }
+
+  /* NORMAL MOBILE — 380px to 767px */
+  @media (min-width: 380px) and (max-width: 767px) {
+    /* default mobile styles */
+  }
+
+  /* TABLET & DESKTOP — 768px+ */
+  @media (min-width: 768px) {
+    body {
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      padding: 24px 0;
+    }
+  }
+
+  /* ============================================================
+     LANDSCAPE MODE (mobile landscape)
+     ============================================================ */
+  @media (max-height: 500px) and (orientation: landscape) {
+    .mobile-compact {
+      padding-top: 8px !important;
+      padding-bottom: 8px !important;
+    }
+  }
+
+  /* ============================================================
+     REDUCED MOTION
+     ============================================================ */
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: .01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: .01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+
+  /* ============================================================
+     DARK MODE OPTIMIZATION FOR OLED
+     ============================================================ */
+  @media (prefers-color-scheme: dark) {
+    :root {
+      color-scheme: dark;
+    }
+  }
+</style>
+  <link rel="stylesheet" href="../assets/fstore.css">
+</head>
+<body class="min-h-[100dvh] w-full flex flex-col font-sans antialiased">
+
+<!-- ===================== HEADER ===================== -->
+<header class="sticky top-0 z-40 backdrop-blur-xl bg-zinc-950/70 border-b border-zinc-900/80 pt-safe">
+  <div class="w-full max-w-md mx-auto px-4 sm:px-5 h-14 sm:h-16 flex items-center justify-between">
+    <div class="flex items-center gap-2.5 min-w-0 flex-1">
+      <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-gradient-to-br from-blue-500 to-blue-700 flex items-center justify-center shrink-0 shadow-lg shadow-blue-500/20">
+        <svg class="w-4 h-4 sm:w-5 sm:h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+        </svg>
+      </div>
+      <div class="min-w-0">
+        <h1 class="text-[13px] sm:text-sm font-semibold text-white leading-tight truncate">QR Decoder</h1>
+        <p class="text-[9px] sm:text-[10px] text-zinc-500 leading-tight truncate">FStore Official</p>
+      </div>
+    </div>
+    <a href="https://fstore.web.id/2fa/" class="h-8 sm:h-9 px-3 sm:px-3.5 rounded-full bg-zinc-900/60 border border-zinc-800 text-zinc-300 text-[10px] sm:text-[11px] font-medium flex items-center gap-1.5 hover:text-white hover:border-zinc-700 hover:bg-zinc-900 active:scale-95 transition-all shrink-0">
+      <svg class="w-3 h-3 sm:w-3.5 sm:h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+      </svg>
+      2FA
+    </a>
+  </div>
+</header>
+
+<!-- ===================== MAIN ===================== -->
+<main class="flex-1 w-full max-w-md mx-auto px-4 sm:px-5 pt-5 sm:pt-6 pb-[calc(env(safe-area-inset-bottom,0px)+1.5rem)]">
+
+  <!-- ============ HERO ============ -->
+  <section class="text-center mb-5 sm:mb-6 mobile-compact">
+    <h2 class="hero-title text-[20px] sm:text-[22px] font-semibold text-white leading-snug tracking-tight">
+      Ekstrak <span class="bg-gradient-to-r from-blue-400 to-violet-400 bg-clip-text text-transparent">Secret Key</span><br>dari QR Code
+    </h2>
+    <p class="hero-desc text-[12px] sm:text-[13px] text-zinc-500 mt-2 leading-relaxed max-w-xs mx-auto px-2">
+      Ubah kode QR migrasi Google Authenticator menjadi Secret Key yang bisa dipindahkan ke aplikasi autentikator lain.
+    </p>
+  </section>
+
+  <!-- ============ ALERT ============ -->
+  <div class="rounded-2xl border border-amber-500/25 bg-amber-500/10 px-3.5 sm:px-4 py-3 sm:py-3.5 mb-4 sm:mb-5 flex gap-2.5 sm:gap-3">
+    <svg class="w-4 h-4 text-amber-400 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
+    </svg>
+    <p class="text-[11px] text-amber-200/90 leading-relaxed">
+      <strong class="font-semibold text-amber-100">Privasi terjaga:</strong> Semua decoding terjadi di browser Anda. Tidak ada data yang dikirim ke server.
+    </p>
+  </div>
+
+  <!-- ============ MAIN CARD ============ -->
+  <div class="card rounded-2xl sm:rounded-3xl overflow-hidden">
+
+    <!-- Tabs -->
+    <div class="p-1.5 border-b border-white/[0.06] bg-zinc-900/40">
+      <div class="grid grid-cols-3 gap-1 bg-zinc-950/60 rounded-xl sm:rounded-2xl p-1" role="tablist">
+        <button class="tab active h-11 sm:h-10 rounded-lg sm:rounded-xl text-zinc-400 hover:text-zinc-200 transition-all flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-1.5 active:scale-[0.97]" data-tab="upload" role="tab">
+          <svg class="w-4 h-4 sm:w-3.5 sm:h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+          </svg>
+          <span class="tab-text text-[11px] sm:text-[12px] font-semibold">Upload</span>
+        </button>
+        <button class="tab h-11 sm:h-10 rounded-lg sm:rounded-xl text-zinc-400 hover:text-zinc-200 transition-all flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-1.5 active:scale-[0.97]" data-tab="camera" role="tab">
+          <svg class="w-4 h-4 sm:w-3.5 sm:h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/>
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/>
+          </svg>
+          <span class="tab-text text-[11px] sm:text-[12px] font-semibold">Kamera</span>
+        </button>
+        <button class="tab h-11 sm:h-10 rounded-lg sm:rounded-xl text-zinc-400 hover:text-zinc-200 transition-all flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-1.5 active:scale-[0.97]" data-tab="manual" role="tab">
+          <svg class="w-4 h-4 sm:w-3.5 sm:h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"/>
+          </svg>
+          <span class="tab-text text-[11px] sm:text-[12px] font-semibold">Link</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Panel Body -->
+    <div class="p-4 sm:p-5">
+
+      <!-- ===== UPLOAD PANEL ===== -->
+      <div class="panel active" id="panel-upload">
+        <p class="text-[10px] sm:text-[11px] uppercase tracking-wider text-zinc-500 font-medium mb-3 px-1">Upload Gambar QR</p>
+        <div id="dropZone" class="rounded-2xl border-2 border-dashed border-zinc-800 bg-zinc-900/40 px-4 sm:px-6 py-8 sm:py-10 text-center cursor-pointer hover:border-blue-500/60 hover:bg-blue-500/[0.04] active:border-blue-500/60 active:bg-blue-500/[0.04] transition-all">
+          <input type="file" id="fileInput" accept="image/*" class="hidden">
+          <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-zinc-800/80 border border-zinc-700/60 flex items-center justify-center mx-auto mb-3">
+            <svg class="w-5 h-5 sm:w-6 sm:h-6 text-zinc-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+            </svg>
+          </div>
+          <p class="text-[13px] sm:text-[13px] font-medium text-zinc-200">Ketuk untuk pilih gambar</p>
+          <p class="text-[11px] text-zinc-500 mt-1">atau tarik file ke sini · PNG, JPG, WEBP</p>
+        </div>
+      </div>
+
+      <!-- ===== CAMERA PANEL ===== -->
+      <div class="panel hidden" id="panel-camera">
+        <p class="text-[10px] sm:text-[11px] uppercase tracking-wider text-zinc-500 font-medium mb-3 px-1">Scan QR Code</p>
+        <div class="relative w-full aspect-square max-w-[320px] sm:max-w-[340px] mx-auto bg-black rounded-2xl overflow-hidden border border-zinc-800">
+          <video id="video" playsinline autoplay muted class="w-full h-full object-cover"></video>
+          <div class="scan-overlay hidden absolute inset-0 pointer-events-none flex items-center justify-center" id="scanOverlay">
+            <div class="relative w-[62%] aspect-square">
+              <div class="absolute top-0 left-0 w-7 h-7 sm:w-8 sm:h-8 border-t-[3px] border-l-[3px] border-blue-400 rounded-tl-lg"></div>
+              <div class="absolute bottom-0 right-0 w-7 h-7 sm:w-8 sm:h-8 border-b-[3px] border-r-[3px] border-blue-400 rounded-br-lg"></div>
+              <div class="scan-line"></div>
+            </div>
+          </div>
+          <div id="camPlaceholder" class="absolute inset-0 flex flex-col items-center justify-center gap-2.5 bg-gradient-to-b from-zinc-900 to-zinc-950 text-center p-5">
+            <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-zinc-800/80 border border-zinc-700/60 flex items-center justify-center">
+              <svg class="w-5 h-5 sm:w-6 sm:h-6 text-zinc-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/>
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/>
+              </svg>
+            </div>
+            <p class="text-[12px] sm:text-[13px] font-medium text-zinc-300">Kamera belum aktif</p>
+            <p class="text-[11px] text-zinc-600 max-w-[200px] leading-relaxed">Aktifkan kamera untuk memindai kode QR secara langsung</p>
+          </div>
+        </div>
+        <canvas id="canvas" class="hidden"></canvas>
+        <div class="grid grid-cols-2 gap-2.5 mt-4">
+          <button class="h-12 rounded-2xl bg-white text-black font-semibold text-[13px] flex items-center justify-center gap-2 hover:bg-zinc-200 active:scale-[0.97] active:bg-zinc-300 transition-all" id="startCam">
+            <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+            Mulai
+          </button>
+          <button class="h-12 rounded-2xl bg-zinc-900/60 border border-zinc-800 text-zinc-300 font-semibold text-[13px] flex items-center justify-center gap-2 hover:text-white hover:border-zinc-700 hover:bg-zinc-900 active:scale-[0.97] transition-all disabled:opacity-40 disabled:active:scale-100" id="stopCam" disabled>
+            <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1"/></svg>
+            Stop
+          </button>
+        </div>
+      </div>
+
+      <!-- ===== MANUAL PANEL ===== -->
+      <div class="panel hidden" id="panel-manual">
+        <p class="text-[10px] sm:text-[11px] uppercase tracking-wider text-zinc-500 font-medium mb-3 px-1">Input Link Manual</p>
+        <label for="manualInput" class="block text-[11px] text-zinc-500 mb-2 px-1">Tempelkan link migrasi di bawah ini</label>
+        <textarea id="manualInput" rows="4" placeholder="otpauth-migration://offline?data=..." class="field w-full rounded-2xl px-3.5 sm:px-4 py-3 font-mono text-[12px] leading-relaxed resize-y min-h-[100px] placeholder:text-zinc-600"></textarea>
+        <button class="w-full h-12 mt-3 rounded-2xl bg-white text-black font-semibold text-[13px] flex items-center justify-center gap-2 hover:bg-zinc-200 active:scale-[0.98] active:bg-zinc-300 transition-all" id="decodeManual">
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 11V7a4 4 0 118 0m-4 8v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2z"/>
+          </svg>
+          Decode Sekarang
+        </button>
+      </div>
+
+      <!-- ===== STATUS ===== -->
+      <div id="status" class="hidden mt-4 rounded-2xl px-3.5 sm:px-4 py-3 text-[11px] leading-relaxed flex items-start gap-2.5"></div>
+
+    </div>
+  </div>
+
+  <!-- ============ RESULTS ============ -->
+  <div id="resultCard" class="hidden mt-4 sm:mt-5">
+    <div class="card rounded-2xl sm:rounded-3xl overflow-hidden">
+      <!-- Header -->
+      <div class="flex items-center justify-between gap-2 px-3.5 sm:px-5 py-3 sm:py-4 border-b border-white/[0.06] bg-zinc-900/40">
+        <div class="flex items-center gap-2 sm:gap-2.5 min-w-0 flex-1">
+          <div class="w-6 h-6 rounded-full bg-emerald-500/10 border border-emerald-500/25 flex items-center justify-center shrink-0">
+            <svg class="w-3 h-3 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
+            </svg>
+          </div>
+          <span class="text-[12px] sm:text-[13px] font-semibold text-white truncate">Hasil Decode</span>
+          <span class="text-[10px] font-mono font-bold text-zinc-400 bg-zinc-800/60 border border-zinc-700/60 rounded-full px-2 sm:px-2.5 py-0.5 shrink-0" id="accountCount">0</span>
+        </div>
+        <div class="flex items-center gap-1 shrink-0">
+          <button class="h-8 px-2.5 sm:px-3 rounded-lg text-[11px] font-medium text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/60 active:bg-zinc-800/60 active:scale-95 transition-all flex items-center gap-1.5" id="copyAll">
+            <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+            </svg>
+            <span class="hidden sm:inline">Copy</span>
+          </button>
+          <button class="h-8 w-8 rounded-lg text-[11px] text-zinc-400 hover:text-red-400 hover:bg-red-500/10 active:bg-red-500/10 active:scale-95 transition-all flex items-center justify-center" id="clearAll" title="Bersihkan">
+            <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- List -->
+      <div class="p-3 sm:p-4 space-y-2.5 sm:space-y-3" id="results"></div>
+    </div>
+  </div>
+
+</main>
+
+<!-- ===================== FOOTER ===================== -->
+<footer class="w-full max-w-md mx-auto px-4 sm:px-5 pb-[calc(env(safe-area-inset-bottom,0px)+1.5rem)] pt-5 sm:pt-6">
+  <div class="border-t border-zinc-900 pt-5 sm:pt-6 text-center">
+    <div class="inline-flex items-center gap-2.5 mb-3">
+      <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-blue-500 to-blue-700 flex items-center justify-center shadow-lg shadow-blue-500/20">
+        <svg class="w-4 h-4 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+        </svg>
+      </div>
+      <div class="text-left leading-tight">
+        <p class="text-[13px] font-semibold text-white">FStore Official</p>
+        <p class="text-[9px] font-medium text-blue-400 uppercase tracking-[0.12em]">Security Tools</p>
+      </div>
+    </div>
+    <div class="w-10 h-[2px] bg-gradient-to-r from-transparent via-blue-500 to-transparent mx-auto mb-3 rounded-full opacity-60"></div>
+    <p class="text-[11px] text-zinc-500 leading-relaxed">
+      <span class="text-zinc-400 font-medium">Copyright</span>
+      <span class="text-blue-400 font-bold mx-1">©</span>
+      <span class="text-zinc-400 font-medium">2026 FStore Official.</span><br>
+      Seluruh hak cipta dilindungi undang-undang.
+    </p>
+    <p class="text-[10px] text-zinc-600 mt-2.5 leading-relaxed">
+      QR Decoder <span class="mx-1.5 opacity-50">•</span> Diproses lokal di browser Anda
+    </p>
+  </div>
+</footer>
+
+<script>
+// ============================================================
+// 1. PROTOBUF SCHEMA
+// ============================================================
+const protoDef = `
+syntax = "proto3";
+message MigrationPayload {
+  enum Algorithm { ALGORITHM_UNSPECIFIED = 0; SHA1 = 1; SHA256 = 2; SHA512 = 3; MD5 = 4; }
+  enum DigitCount { DIGIT_COUNT_UNSPECIFIED = 0; SIX = 1; EIGHT = 2; }
+  enum OtpType { OTP_TYPE_UNSPECIFIED = 0; HOTP = 1; TOTP = 2; }
+  message OtpParameters {
+    bytes secret = 1;
+    string name = 2;
+    string issuer = 3;
+    Algorithm algorithm = 4;
+    DigitCount digits = 5;
+    OtpType type = 6;
+    int64 counter = 7;
+  }
+  repeated OtpParameters otp_parameters = 1;
+  int32 version = 2; int32 batch_size = 3; int32 batch_index = 4; int32 batch_id = 5;
+}`;
+
+let MigrationPayload = null;
+try {
+  const root = protobuf.parse(protoDef).root;
+  MigrationPayload = root.lookupType("MigrationPayload");
+} catch (e) { console.error("Proto init error:", e); }
+
+// ============================================================
+// 2. CONFIG & UTILITIES
+// ============================================================
+const FSTORE_2FA_BASE = "https://fstore.web.id/2fa/";
+const B32_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+
+function bytesToBase32(bytes) {
+  let bits = "";
+  for (const b of bytes) bits += b.toString(2).padStart(8, "0");
+  let result = "";
+  for (let i = 0; i < bits.length; i += 5) {
+    let chunk = bits.substr(i, 5);
+    while (chunk.length < 5) chunk += "0";
+    result += B32_ALPHABET[parseInt(chunk, 2)];
+  }
+  return result;
+}
+function base64ToBytes(b64) {
+  const bin = atob(b64.replace(/-/g, "+").replace(/_/g, "/"));
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return bytes;
+}
+function extractDataParam(url) {
+  const m = url.match(/[?&]data=([^&\s]+)/);
+  if (!m) throw new Error("Parameter 'data' tidak ditemukan");
+  return decodeURIComponent(m[1]);
+}
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+}
+function escapeAttr(s) { return escapeHtml(s); }
+function build2FAUrl(secret) { return `${FSTORE_2FA_BASE}#key=${encodeURIComponent(secret)}`; }
+
+// ============================================================
+// 3. DECODER
+// ============================================================
+function decodeMigrationUrl(url) {
+  url = url.trim();
+  if (!url.startsWith("otpauth-migration://")) throw new Error("URL bukan format otpauth-migration://");
+  const b64 = extractDataParam(url);
+  const bytes = base64ToBytes(b64);
+  const message = MigrationPayload.decode(bytes);
+  const obj = MigrationPayload.toObject(message, { bytes: Uint8Array });
+  const params = obj.otpParameters || [];
+  if (params.length === 0) throw new Error("Tidak ada akun ditemukan");
+  return params.map((p) => {
+    const secretB32 = bytesToBase32(p.secret);
+    return {
+      issuer: p.issuer || "",
+      name: p.name || "",
+      secret: secretB32,
+      url2fa: build2FAUrl(secretB32)
+    };
+  });
+}
+
+// ============================================================
+// 4. UI HELPERS
+// ============================================================
+const $ = (id) => document.getElementById(id);
+let results = [];
+
+function showStatus(msg, type = "info") {
+  const el = $("status");
+  const styles = {
+    info:    "border border-blue-500/25 bg-blue-500/10 text-blue-200",
+    success: "border border-emerald-500/25 bg-emerald-500/10 text-emerald-200",
+    error:   "border border-red-500/25 bg-red-500/10 text-red-200"
+  };
+  el.className = "mt-4 rounded-2xl px-3.5 sm:px-4 py-3 text-[11px] leading-relaxed flex items-start gap-2.5 animate-fade-slide " + (styles[type] || styles.info);
+  const icons = {
+    info:    '<svg class="w-3.5 h-3.5 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>',
+    success: '<svg class="w-3.5 h-3.5 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>',
+    error:   '<svg class="w-3.5 h-3.5 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>'
+  };
+  el.innerHTML = (icons[type] || icons.info) + `<span>${escapeHtml(msg)}</span>`;
+  if (type === "success") setTimeout(() => el.classList.add("hidden"), 4000);
+}
+function hideStatus() { $("status").classList.add("hidden"); }
+
+// ============================================================
+// 5. RENDER RESULTS
+// ============================================================
+function renderResults(accounts) {
+  results = accounts;
+  $("accountCount").textContent = accounts.length;
+  $("resultCard").classList.remove("hidden");
+  const container = $("results");
+  container.innerHTML = "";
+
+  accounts.forEach((acc, i) => {
+    const div = document.createElement("div");
+    div.className = "rounded-2xl border border-zinc-800/60 bg-zinc-900/30 overflow-hidden animate-fade-slide";
+    div.style.animationDelay = (i * 60) + "ms";
+
+    div.innerHTML = `
+      <!-- Account header -->
+      <div class="flex items-start justify-between gap-2.5 px-3.5 sm:px-4 pt-3.5 sm:pt-4 pb-2.5 sm:pb-3 border-b border-dashed border-zinc-800/80">
+        <div class="min-w-0 flex-1">
+          <p class="account-name text-[12px] sm:text-[13px] font-semibold text-white leading-tight break-words">${escapeHtml(acc.name || "(tanpa nama)")}</p>
+          ${acc.issuer ? `<p class="text-[10px] font-semibold text-blue-400 uppercase tracking-wider mt-0.5 break-words">${escapeHtml(acc.issuer)}</p>` : ""}
+        </div>
+        <span class="text-[9px] sm:text-[10px] font-mono text-zinc-600 bg-zinc-800/60 border border-zinc-700/60 rounded-md px-1.5 sm:px-2 py-0.5 sm:py-1 shrink-0">#${String(i+1).padStart(2,"0")}</span>
+      </div>
+
+      <!-- Option 1: Secret Key -->
+      <div class="px-3.5 sm:px-4 pt-3 sm:pt-3.5 pb-2.5 sm:pb-3">
+        <div class="flex items-center gap-2 mb-2">
+          <span class="w-4 h-4 rounded-full bg-amber-500 text-amber-950 text-[9px] font-bold flex items-center justify-center shrink-0">1</span>
+          <span class="text-[10px] font-bold uppercase tracking-[0.12em] text-amber-400">Secret Key</span>
+        </div>
+        <div class="relative rounded-xl border border-amber-500/25 bg-gradient-to-br from-amber-500/[0.07] to-amber-500/[0.02] pl-3 sm:pl-3.5 pr-1.5 sm:pr-2 py-2 sm:py-2.5 flex items-center gap-1.5 sm:gap-2 overflow-hidden">
+          <div class="absolute left-0 top-0 h-full w-[3px] bg-amber-500/70"></div>
+          <code class="secret-value flex-1 font-mono text-[12px] sm:text-[13px] font-semibold text-amber-400 tracking-[0.02em] sm:tracking-[0.04em] break-all leading-snug select-all">${escapeHtml(acc.secret)}</code>
+          <button type="button" class="copy-btn shrink-0 h-9 sm:h-8 px-2.5 sm:px-2.5 rounded-lg bg-zinc-800/80 border border-zinc-700/60 text-zinc-300 hover:text-white hover:border-zinc-600 active:scale-95 active:bg-zinc-700 transition-all flex items-center gap-1.5 text-[10px] font-semibold" data-copy="${escapeAttr(acc.secret)}">
+            <svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+            <span class="hidden xs:inline">Copy</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Option 2: Buka 2FA -->
+      <div class="px-3.5 sm:px-4 pb-3.5 sm:pb-4">
+        <div class="flex items-center gap-2 mb-2">
+          <span class="w-4 h-4 rounded-full bg-blue-500 text-white text-[9px] font-bold flex items-center justify-center shrink-0">2</span>
+          <span class="text-[10px] font-bold uppercase tracking-[0.12em] text-blue-400">Buka Halaman 2FA</span>
+        </div>
+        <a href="${escapeAttr(acc.url2fa)}" target="_blank" rel="noopener noreferrer" class="group flex items-center gap-2 sm:gap-3 rounded-xl border border-zinc-800/60 bg-zinc-950/60 pl-3 sm:pl-3.5 pr-1.5 sm:pr-2 py-1.5 sm:py-2 hover:border-blue-500/40 hover:bg-blue-500/[0.04] active:border-blue-500/40 active:bg-blue-500/[0.04] transition-all">
+          <div class="flex-1 min-w-0">
+            <p class="url-text font-mono text-[10px] text-zinc-500 truncate">
+              <span class="text-blue-400 font-semibold">fstore.web.id/2fa/</span><span class="text-amber-400 font-semibold">#key=${escapeHtml(acc.secret)}</span>
+            </p>
+          </div>
+          <span class="shrink-0 h-9 sm:h-8 px-3 sm:px-3 rounded-lg bg-blue-500 text-white text-[10px] font-semibold flex items-center gap-1.5 group-hover:bg-blue-600 transition-all shadow-lg shadow-blue-500/20">
+            Buka
+            <svg class="w-3 h-3 group-hover:translate-x-0.5 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M17 8l4 4m0 0l-4 4m4-4H3"/></svg>
+          </span>
+        </a>
+      </div>
+    `;
+    container.appendChild(div);
+  });
+
+  container.querySelectorAll(".copy-btn").forEach((btn) => {
+    btn.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); handleCopyClick(btn); });
+  });
+
+  // Scroll ke hasil (dengan delay kecil agar DOM selesai render)
+  setTimeout(() => {
+    $("resultCard").scrollIntoView({ behavior: "smooth", block: "start" });
+  }, 100);
+}
+
+// ============================================================
+// 6. COPY
+// ============================================================
+async function copyToClipboard(text) {
+  if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+    try { await navigator.clipboard.writeText(text); return true; }
+    catch (err) { console.warn("Clipboard API gagal:", err); }
+  }
+  try {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.setAttribute("readonly", "");
+    ta.style.cssText = "position:fixed;top:0;left:0;width:2em;height:2em;padding:0;border:none;outline:none;box-shadow:none;background:transparent;opacity:0;font-size:16px;";
+    document.body.appendChild(ta);
+    ta.focus(); ta.select(); ta.setSelectionRange(0, ta.value.length);
+    const ok = document.execCommand("copy");
+    document.body.removeChild(ta);
+    if (ok) return true;
+  } catch (err) { console.warn("execCommand gagal:", err); }
+  try { window.prompt("Salin manual (Ctrl+C / Cmd+C):", text); return true; }
+  catch { return false; }
+}
+
+async function handleCopyClick(btn) {
+  const text = btn.dataset.copy || "";
+  if (!text) { showStatus("Tidak ada data untuk dicopy", "error"); return; }
+  const originalHTML = btn.innerHTML;
+  btn.disabled = true;
+  const success = await copyToClipboard(text);
+  if (success) {
+    btn.innerHTML = `<svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>`;
+    btn.classList.add("copy-success");
+    // Getaran halus di mobile (jika didukung)
+    if (navigator.vibrate) navigator.vibrate(15);
+    setTimeout(() => { btn.innerHTML = originalHTML; btn.classList.remove("copy-success"); btn.disabled = false; }, 1500);
+  } else {
+    btn.innerHTML = originalHTML; btn.disabled = false;
+    showStatus("Gagal menyalin. Pilih teks secara manual.", "error");
+  }
+}
+
+// ============================================================
+// 7. TABS
+// ============================================================
+document.querySelectorAll(".tab").forEach((tab) => {
+  tab.addEventListener("click", () => {
+    document.querySelectorAll(".tab").forEach((t) => {
+      t.classList.remove("active","bg-zinc-800/80","text-white","shadow-sm");
+      t.classList.add("text-zinc-400");
+    });
+    document.querySelectorAll(".panel").forEach((p) => { p.classList.add("hidden"); p.classList.remove("active"); });
+    tab.classList.add("active","bg-zinc-800/80","text-white","shadow-sm");
+    tab.classList.remove("text-zinc-400");
+    const panel = $("panel-" + tab.dataset.tab);
+    panel.classList.remove("hidden"); panel.classList.add("active");
+    if (tab.dataset.tab !== "camera") stopCamera();
+    // Getaran halus saat ganti tab
+    if (navigator.vibrate) navigator.vibrate(8);
+  });
+});
+
+// ============================================================
+// 8. CAMERA
+// ============================================================
+let stream = null, scanTimer = null;
+
+async function startCamera() {
+  try {
+    hideStatus();
+    if (!navigator.mediaDevices?.getUserMedia) throw new Error("Browser tidak mendukung akses kamera");
+    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } }, audio: false });
+    const video = $("video");
+    video.srcObject = stream;
+    video.setAttribute("playsinline", "true"); // penting untuk iOS
+    video.setAttribute("webkit-playsinline", "true");
+    await video.play();
+    $("camPlaceholder").classList.add("hidden");
+    $("scanOverlay").classList.remove("hidden");
+    $("startCam").disabled = true; $("stopCam").disabled = false;
+    showStatus("Arahkan kamera ke kode QR...", "info");
+    scanTimer = setInterval(scanFrame, 450);
+  } catch (err) {
+    let msg = err.message;
+    if (err.name === "NotAllowedError") msg = "Izin kamera ditolak. Izinkan akses kamera di pengaturan browser.";
+    else if (err.name === "NotFoundError") msg = "Kamera tidak ditemukan";
+    else if (err.name === "NotReadableError") msg = "Kamera sedang dipakai aplikasi lain";
+    showStatus("Gagal: " + msg, "error");
+  }
+}
+function stopCamera() {
+  if (scanTimer) { clearInterval(scanTimer); scanTimer = null; }
+  if (stream) { stream.getTracks().forEach((t) => t.stop()); stream = null; }
+  $("camPlaceholder").classList.remove("hidden");
+  $("scanOverlay").classList.add("hidden");
+  $("startCam").disabled = false; $("stopCam").disabled = true;
+}
+function scanFrame() {
+  const video = $("video"); if (!video.videoWidth) return;
+  const canvas = $("canvas");
+  canvas.width = video.videoWidth; canvas.height = video.videoHeight;
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
+  ctx.drawImage(video, 0, 0);
+  const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+  const code = jsQR(imgData.data, imgData.width, imgData.height);
+  if (code && code.data) {
+    if (navigator.vibrate) navigator.vibrate([30, 50, 30]); // pattern scan berhasil
+    handleDecodedUrl(code.data);
+    stopCamera();
+  }
+}
+$("startCam").addEventListener("click", startCamera);
+$("stopCam").addEventListener("click", () => { stopCamera(); hideStatus(); });
+
+// ============================================================
+// 9. UPLOAD
+// ============================================================
+const dropZone = $("dropZone"), fileInput = $("fileInput");
+dropZone.addEventListener("click", () => fileInput.click());
+dropZone.addEventListener("dragover", (e) => { e.preventDefault(); dropZone.classList.add("dragover"); });
+dropZone.addEventListener("dragleave", () => dropZone.classList.remove("dragover"));
+dropZone.addEventListener("drop", (e) => { e.preventDefault(); dropZone.classList.remove("dragover"); if (e.dataTransfer.files[0]) processImage(e.dataTransfer.files[0]); });
+fileInput.addEventListener("change", (e) => { if (e.target.files[0]) processImage(e.target.files[0]); });
+
+function processImage(file) {
+  hideStatus(); showStatus("Membaca gambar...", "info");
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    const img = new Image();
+    img.onload = () => {
+      const canvas = $("canvas");
+      canvas.width = img.width; canvas.height = img.height;
+      const ctx = canvas.getContext("2d", { willReadFrequently: true });
+      ctx.drawImage(img, 0, 0);
+      const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      let code = jsQR(imgData.data, imgData.width, imgData.height);
+      if (!code) code = jsQR(imgData.data, imgData.width, imgData.height, { inversionAttempts: "attemptBoth" });
+      if (code && code.data) handleDecodedUrl(code.data);
+      else showStatus("QR tidak terdeteksi. Coba gambar yang lebih jelas.", "error");
+    };
+    img.onerror = () => showStatus("Gagal membaca file gambar", "error");
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+// ============================================================
+// 10. MANUAL
+// ============================================================
+$("decodeManual").addEventListener("click", () => {
+  const val = $("manualInput").value.trim();
+  if (!val) { showStatus("Input masih kosong", "error"); return; }
+  // Blur input agar keyboard mobile tertutup
+  $("manualInput").blur();
+  handleDecodedUrl(val);
+});
+
+// ============================================================
+// 11. HANDLER
+// ============================================================
+function handleDecodedUrl(url) {
+  try {
+    const accounts = decodeMigrationUrl(url);
+    showStatus(`Berhasil decode ${accounts.length} akun`, "success");
+    renderResults(accounts);
+  } catch (err) { showStatus("Gagal decode: " + err.message, "error"); }
+}
+
+// ============================================================
+// 12. ACTIONS
+// ============================================================
+$("copyAll").addEventListener("click", async () => {
+  if (!results.length) { showStatus("Belum ada data untuk dicopy", "error"); return; }
+  const text = results.map((r) => `${r.issuer ? r.issuer + " - " : ""}${r.name}\nSecret: ${r.secret}\nURL: ${r.url2fa}`).join("\n\n");
+  const ok = await copyToClipboard(text);
+  if (ok && navigator.vibrate) navigator.vibrate(15);
+  showStatus(ok ? "Semua data berhasil dicopy" : "Gagal copy", ok ? "success" : "error");
+});
+
+$("clearAll").addEventListener("click", () => {
+  results = [];
+  $("results").innerHTML = "";
+  $("resultCard").classList.add("hidden");
+  hideStatus();
+  $("manualInput").value = "";
+  fileInput.value = "";
+  if (navigator.vibrate) navigator.vibrate(8);
+});
+
+// ============================================================
+// 13. MOBILE ENHANCEMENTS
+// ============================================================
+// Cegah pull-to-refresh saat scroll di area utama (bisa mengganggu saat scan)
+let touchStartY = 0;
+document.addEventListener("touchstart", (e) => {
+  touchStartY = e.touches[0].clientY;
+}, { passive: true });
+
+// Auto-scroll ke input saat fokus di mobile (keyboard terbuka)
+document.querySelectorAll("textarea, input").forEach((el) => {
+  el.addEventListener("focus", () => {
+    setTimeout(() => {
+      el.scrollIntoView({ behavior: "smooth", block: "center" });
+    }, 300);
+  });
+});
+
+// Handle visibilitas (jeda kamera saat tab browser tidak aktif)
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden && stream) {
+    stopCamera();
+  }
+});
+
+// Handle back button gesture Android agar tidak keluar
+window.addEventListener("popstate", () => {
+  if (stream) {
+    stopCamera();
+    hideStatus();
+  }
+});
+</script>
+  <script src="../assets/fstore.js" defer></script>
+</body>
+</html>

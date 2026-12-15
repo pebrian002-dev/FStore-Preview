@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Buat Catatan</title>
+  <meta name="description" content="Buat Catatan — FStore Official, tools digital dan toko akun media sosial dengan garansi jelas.">
+    <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="../assets/fstore.css">
+</head>
+<body>
+    <!-- Tombol Fullscreen -->
+    <button id="fsToggle" class="fullscreen-btn" title="Layar Penuh">
+        <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>
+        </svg>
+    </button>
+
+    <div class="container">
+        <div class="header">
+            <h1>Bagikan Catatan</h1>
+            <p>Tulis dan dapatkan link untuk membagikannya.</p>
+        </div>
+
+        <div class="form-group">
+            <input type="text" id="title" placeholder="Judul Catatan..." required autocomplete="off">
+        </div>
+        
+        <div class="form-group form-group-textarea">
+            <textarea id="content" placeholder="Ketik isi catatan di sini..." required></textarea>
+        </div>
+        
+        <div class="form-group">
+            <input type="password" id="password" placeholder="Password (Opsional untuk kunci)">
+        </div>
+        
+        <button id="saveBtn" class="primary-btn">Simpan & Dapatkan Link</button>
+
+        <div id="resultBox" class="success-box hidden">
+            <p style="color: var(--success-text); font-weight:600;">✨ Catatan dibuat!</p>
+            <div class="link-wrapper">
+                <input type="text" id="shareLink" readonly>
+                <button id="copyBtn">Salin</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Script Fullscreen -->
+    <script>
+        const fsBtn = document.getElementById('fsToggle');
+        fsBtn.addEventListener('click', () => {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen().catch(err => console.log(err));
+            } else {
+                document.exitFullscreen();
+            }
+        });
+    </script>
+    
+    <script type="module" src="app.js"></script>
+  <script src="../assets/fstore.js" defer></script>
+</body>
+</html>
