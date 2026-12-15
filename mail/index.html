@@ -78,8 +78,72 @@
         #modalOverlay:not(.hidden) #modalContent {
             transform: scale(1);
         }
-    </style>
-  <link rel="stylesheet" href="../assets/fstore.css">
+    
+/* ===== Mail v2 ===== */
+:root{--navy:#0f2a44;--blue:#0969da;--line:#d9e2ec;--muted:#627d98}
+body{background:#eef2f6!important;color:#243b53;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+.site-header{position:sticky;top:0;z-index:40;background:#fff;border-bottom:1px solid var(--line)}
+.header-in{max-width:1160px;margin:auto;padding:11px 24px;display:flex;align-items:center;gap:28px;position:relative}
+.logo img{height:42px;width:auto;max-width:120px;object-fit:contain;display:block}
+.top-nav{margin-left:auto;display:flex;align-items:center;gap:23px;font-size:14px;font-weight:600}
+.top-nav a{color:#334e68;text-decoration:none}.top-nav a:hover,.top-nav a.active{color:var(--blue)}
+.top-nav .wa{background:#128c4a;color:#fff;padding:8px 14px;border-radius:7px;white-space:nowrap}
+#menuButton{display:none;margin-left:auto;background:#fff;border:1px solid var(--line);border-radius:7px;padding:8px 14px;font-weight:700;color:var(--navy);cursor:pointer}
+#menuDropdown{position:absolute;right:24px;top:calc(100% + 8px);width:260px;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 20px 40px -24px rgba(15,42,68,.45);padding:8px;z-index:50}
+#menuDropdown a{display:block;padding:12px 13px;border-radius:8px;color:var(--navy);font-weight:650;text-decoration:none}
+#menuDropdown a:hover{background:#eef4ff}
+main{max-width:1160px!important;padding:28px 24px 64px!important}
+#mainView{display:grid;grid-template-columns:390px minmax(0,1fr);gap:20px;align-items:start}
+#mainView>*{margin:0!important}
+.panel{background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 20px 42px -34px rgba(15,42,68,.5);animation:rise .45s ease}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.mail-panel{padding:26px;position:sticky;top:92px}
+.mail-icon{width:46px;height:46px;border-radius:11px;background:var(--navy);display:flex;align-items:center;justify-content:center;margin-bottom:15px}
+.mail-icon svg{width:24px;height:24px;stroke:#fff}
+.mail-panel h1{font-size:25px;color:var(--navy);letter-spacing:-.02em;margin:0 0 6px}
+.mail-panel .lead{color:var(--muted);font-size:14.5px;margin:0 0 20px}
+.step{display:flex;align-items:center;gap:9px;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 10px}
+.step b{width:22px;height:22px;border-radius:50%;background:var(--blue);color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px}
+#inactiveForm,#activeForm{display:grid;gap:11px}
+#inactiveForm.hidden,#activeForm.hidden{display:none}
+#customAliasInactive,#domainSelectInactive{height:54px;border:1px solid #bcccdc!important;border-radius:9px!important;background:#f8fafc!important;padding:0 14px!important;font-size:15px!important}
+#customAliasInactive:focus,#domainSelectInactive:focus{outline:3px solid rgba(9,105,218,.17);border-color:var(--blue)!important;background:#fff!important}
+#createBtn,#randomBtn{min-height:52px;border-radius:9px!important;font-weight:800!important;font-size:15px!important;transition:transform .12s,background .18s}
+#createBtn{background:var(--blue)!important}#createBtn:hover{background:#075dbd!important}
+#randomBtn{background:#fff!important;color:var(--navy)!important;border:1px solid #bcccdc}
+#randomBtn:hover{border-color:var(--blue);color:var(--blue)!important}
+#createBtn:active,#randomBtn:active{transform:scale(.985)}
+.current-email{margin-top:20px;background:#f0f7ff;border:1px solid #c7def7;border-radius:11px;padding:16px}
+.current-email .label{font-size:11.5px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:#175a9c}
+#activeEmailDisplay{color:var(--navy);font-size:17px;margin:4px 0 13px;word-break:break-all}
+.copy-btn{width:100%;min-height:48px;background:var(--navy);color:#fff;border:0;border-radius:8px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px}
+.copy-btn:hover{background:#173d63}
+.privacy-note{color:var(--muted);font-size:12.5px;margin:15px 0 0}
+.inbox-panel{overflow:hidden;min-height:520px}
+.inbox-head{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:20px 22px;border-bottom:1px solid var(--line)}
+.inbox-head h2{font-size:20px;color:var(--navy);margin:0;display:flex;align-items:center;gap:9px}
+#mailCount{background:#e7f0fb;color:#175a9c;font-size:12px;font-weight:800;border-radius:999px;padding:2px 9px}
+.inbox-head p{color:var(--muted);font-size:13px;margin:2px 0 0}
+.refresh-btn{min-height:42px;background:#fff;border:1px solid #bcccdc;color:var(--navy);border-radius:8px;padding:8px 14px;font-weight:750;cursor:pointer;display:flex;align-items:center;gap:7px}
+.refresh-btn:hover{border-color:var(--blue);color:var(--blue)}
+#messageList>div{border-bottom:1px solid #edf2f7;transition:background .15s}
+#messageList>div:hover{background:#f5f9ff}
+#messageDetailView{max-width:860px;margin:auto}
+.detail-card{background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+footer{background:#fff;border-top:1px solid var(--line);color:var(--muted);font-size:13px}
+.footer-in{max-width:1160px;margin:auto;padding:22px 24px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px 28px}
+footer a{color:#486581;text-decoration:none;margin-right:16px}
+@media(max-width:920px){.top-nav{gap:15px;font-size:13px}.top-nav .wa{padding:8px 10px}
+#mainView{grid-template-columns:1fr}.mail-panel{position:static}.inbox-panel{min-height:420px}}
+@media(max-width:680px){
+ .header-in{padding:9px 14px}.logo img{height:34px;max-width:105px}.top-nav{display:none}#menuButton{display:block}
+ #menuDropdown{right:12px;left:12px;width:auto}
+ main{padding:16px 12px 42px!important}.mail-panel{padding:21px 18px}.mail-panel h1{font-size:23px}
+ .inbox-head{padding:17px}.inbox-head p{display:none}.refresh-btn span{display:none}.refresh-btn{padding:8px 11px}
+ .footer-in{padding:18px 16px}
+}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+</style>
 </head>
 <body class="bg-slate-50 font-sans min-h-screen">
     
@@ -98,63 +162,39 @@
     <!-- Toast notification -->
     <div id="toast" class="fixed top-5 left-1/2 -translate-x-1/2 bg-slate-800 text-white px-5 py-3 rounded-xl shadow-lg text-sm font-medium z-50 max-w-[90%] sm:max-w-md"></div>
 
-    <nav class="bg-white shadow-sm border-b border-slate-200 sticky top-0 z-10">
-        <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex justify-between items-center">
-            <div class="flex items-center gap-2">
-                <img src="https://fstore.web.id/logo.png" alt="FStore" class="h-12 w-auto">
-            </div>
-            <div class="relative">
-                <button id="menuButton" class="focus:outline-none p-2 hover:bg-slate-100 rounded-lg transition" aria-label="Menu">
-                    <svg class="w-6 h-6 text-slate-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path>
-                    </svg>
-                </button>
-                <div id="menuDropdown" class="absolute right-0 mt-2 w-64 bg-white rounded-xl shadow-lg border border-slate-200 hidden z-20">
-                    <div class="p-2">
-                        <a href="../toko/" target="_self" class="block px-4 py-3 text-slate-700 hover:bg-blue-50 rounded-lg transition font-medium">🛒 Toko FStore Official</a>
-                        <a href="../2fa/" target="_self" class="block px-4 py-3 text-slate-700 hover:bg-blue-50 rounded-lg transition font-medium">🔐 2FA Online</a>
-                        <div class="border-t my-2"></div>
-                        <p class="px-4 py-1 text-xs text-slate-500 font-semibold">Media Sosial</p>
-                        <a href="https://wa.me/6285133334542?text=hallo%20admin%20FStore%20Official" target="_blank" rel="noopener noreferrer" class="block px-4 py-3 text-slate-700 hover:bg-blue-50 rounded-lg transition font-medium flex items-center gap-2">
-                            <span class="text-green-600">📱</span> WhatsApp
-                        </a>
-                        <a href="https://x.com/F_StoreOfficial" target="_blank" rel="noopener noreferrer" class="block px-4 py-3 text-slate-700 hover:bg-blue-50 rounded-lg transition font-medium flex items-center gap-2">
-                            <span class="text-blue-400">🐦</span> Twitter
-                        </a>
-                        <a href="#" class="block px-4 py-3 text-slate-500 rounded-lg font-medium flex items-center gap-2 cursor-not-allowed">
-                            <span class="text-pink-600">📷</span> Instagram (Coming Soon)
-                        </a>
-                        <a href="#" class="block px-4 py-3 text-slate-500 rounded-lg font-medium flex items-center gap-2 cursor-not-allowed">
-                            <span class="text-blue-600">👤</span> Facebook (Coming Soon)
-                        </a>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </nav>
+    <header class="site-header"><div class="header-in">
+<a class="logo" href="../" aria-label="FStore Official - Beranda"><img src="https://fstore.web.id/logo.png" alt="FStore Official"></a>
+<nav class="top-nav"><a href="../">Garansi</a><a href="../toko/">Toko</a><a class="active" href="./">Mail</a><a href="../2fa/">2FA</a><a href="../decode/">Decoder</a><a href="../notes/">Notes</a>
+<a class="wa" href="https://wa.me/6285133334542" target="_blank" rel="noopener noreferrer">WhatsApp Admin</a></nav>
+<button id="menuButton" type="button">Menu</button>
+<div id="menuDropdown" class="hidden">
+<a href="../">Kebijakan Garansi</a><a href="../toko/">Toko FStore</a><a href="./">FStore Mail</a><a href="../2fa/">2FA Authenticator</a><a href="../decode/">QR Decoder</a><a href="../notes/">Notes</a>
+<a href="https://wa.me/6285133334542" target="_blank" rel="noopener noreferrer">WhatsApp Admin</a>
+<a href="https://x.com/F_StoreOfficial" target="_blank" rel="noopener noreferrer">Twitter / X</a>
+</div></div></header>
 
     <main class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         
         <div id="mainView" class="space-y-6 lg:space-y-8">
             
-            <div class="bg-white p-6 sm:p-8 rounded-2xl shadow-sm border border-slate-200">
-                <p class="text-slate-600 mb-6 text-center sm:text-left text-sm sm:text-base">Email sementara untuk keperluan Anda, gunakan dengan bijak.</p>
+            <section class="panel mail-panel"><span class="mail-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg></span><h1>FStore Mail</h1><p class="lead">Buat alamat email sementara, salin alamatnya, lalu baca pesan yang masuk di kotak masuk.</p><p class="step"><b>1</b> Buat alamat email</p>
+                
 
                 <!-- Inactive form -->
                 <div id="inactiveForm" class="space-y-3">
-                    <input type="text" id="customAliasInactive" oninput="saveDraftAlias()" class="w-full px-4 py-3 bg-slate-50 border-2 border-slate-200 rounded-xl focus:border-blue-500 focus:ring-4 focus:ring-blue-50 text-slate-800 text-lg font-medium" placeholder="Enter Username (min. 4 karakter)">
+                    <input type="text" id="customAliasInactive" oninput="saveDraftAlias()" class="w-full px-4 py-3 bg-slate-50 border-2 border-slate-200 rounded-xl focus:border-blue-500 focus:ring-4 focus:ring-blue-50 text-slate-800 text-lg font-medium" placeholder="Nama pengguna (min. 4 karakter)">
                     
                     <select id="domainSelectInactive" class="w-full px-4 py-3 bg-slate-50 border-2 border-slate-200 rounded-xl focus:border-blue-500 focus:ring-4 focus:ring-blue-50 text-slate-700 font-medium cursor-pointer">
-                        <option value="" disabled selected>Select Domain</option>
+                        <option value="" disabled selected>Pilih domain</option>
                     </select>
 
                     <div class="flex flex-col gap-2">
                         <button id="createBtn" onclick="setCustomEmail()" class="w-full bg-blue-500 hover:bg-blue-600 text-white px-5 py-3 rounded-xl font-medium text-sm transition-all flex items-center justify-center gap-2">
-                            <span>Create</span>
+                            <span>Buat Email</span>
                             <span id="createSpinner" class="hidden"><div class="spinner w-4 h-4 border-2"></div></span>
                         </button>
                         <button id="randomBtn" onclick="randomAlias()" class="w-full bg-purple-400 hover:bg-purple-500 text-white px-4 py-3 rounded-xl font-medium text-sm transition-all flex items-center justify-center gap-2">
-                            <span>Random</span>
+                            <span>Buat Acak</span>
                             <span id="randomSpinner" class="hidden"><div class="spinner w-4 h-4 border-2"></div></span>
                         </button>
                     </div>
@@ -163,10 +203,10 @@
                 <!-- Active form -->
                 <div id="activeForm" class="hidden space-y-3">
                     <div class="flex bg-slate-50 border-2 border-slate-200 rounded-xl focus-within:border-blue-500 focus-within:ring-4 focus-within:ring-blue-50 overflow-hidden">
-                        <input type="text" id="customAliasActive" class="px-4 py-3 w-full bg-transparent text-slate-800 text-lg font-medium focus:outline-none" placeholder="Enter Username" disabled>
+                        <input type="text" id="customAliasActive" class="px-4 py-3 w-full bg-transparent text-slate-800 text-lg font-medium focus:outline-none" placeholder="Nama pengguna" disabled>
                         <div class="flex items-center px-3 text-slate-400 font-bold bg-slate-100 border-l border-slate-200">@</div>
                         <select id="domainSelectActive" class="px-3 py-3 w-full max-w-[150px] sm:max-w-[200px] bg-slate-100 text-slate-700 font-medium focus:outline-none" disabled>
-                            <option value="" disabled>Select Domain</option>
+                            <option value="" disabled>Pilih domain</option>
                         </select>
                     </div>
 
@@ -185,39 +225,37 @@
                 </div>
 
                 <!-- Active email display -->
-                <div class="bg-blue-50 border border-blue-100 rounded-xl p-4 sm:p-5 flex flex-col sm:flex-row justify-between items-center gap-4 mt-6">
-                    <div class="text-center sm:text-left w-full sm:w-auto min-w-0">
-                        <span class="text-blue-600/80 text-xs sm:text-sm font-semibold uppercase block mb-1">Email Saat Ini</span>
+                <div class="current-email">
+                    <div>
+                        <span class="label">Langkah 2 · Salin alamat Anda</span>
                         <span id="activeEmailDisplay" class="font-bold text-slate-800 text-lg sm:text-xl word-wrap-fix block">Menunggu pengaturan...</span>
                     </div>
-                    <button onclick="copyEmail()" class="w-full sm:w-auto shrink-0 bg-white border border-blue-200 text-blue-700 px-5 py-2.5 rounded-lg hover:bg-blue-600 hover:text-white transition-colors font-medium flex items-center justify-center gap-2" aria-label="Salin email">
+                    <button onclick="copyEmail()" class="copy-btn" aria-label="Salin email">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"></path>
                         </svg>
                         <span>Salin Email</span>
                     </button>
                 </div>
-            </div>
+                <p class="privacy-note">Gunakan dengan bijak. Jangan memakai email sementara untuk akun penting atau data sensitif.</p>
+            </section>
 
             <!-- Inbox -->
-            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-                <div class="border-b border-slate-100 p-4 sm:p-6 bg-slate-50/50 flex justify-between items-center">
-                    <div class="flex items-center gap-2">
-                        <h2 class="text-lg sm:text-xl font-bold text-slate-800">Kotak Masuk</h2>
-                        <span id="mailCount" class="bg-blue-100 text-blue-700 text-xs font-bold px-2.5 py-1 rounded-full">0</span>
-                    </div>
-                    <button onclick="fetchMessages()" class="text-sm bg-white border border-slate-200 text-slate-600 px-4 py-2 rounded-lg hover:bg-slate-50 transition flex items-center shadow-sm font-medium" aria-label="Segarkan">
+            <section class="panel inbox-panel">
+                <div class="inbox-head">
+                    <div><h2>Kotak Masuk <span id="mailCount">0</span></h2><p>Pesan baru diperiksa otomatis setiap 10 detik.</p></div>
+                    <button onclick="fetchMessages()" class="refresh-btn" aria-label="Segarkan">
                         <svg id="refreshIcon" class="w-4 h-4 mr-2 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
                         </svg>
-                        Segarkan
+                        <span>Segarkan</span>
                     </button>
                 </div>
 
-                <div id="messageList" class="divide-y divide-slate-100">
+                <div id="messageList">
                     <!-- Akan diisi JS -->
                 </div>
-            </div>
+            </section>
         </div>
 
         <!-- Detail Pesan -->
@@ -229,7 +267,7 @@
                 Kembali ke Inbox
             </button>
             
-            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+            <div class="detail-card">
                 <div class="p-5 sm:p-8 border-b border-slate-100 bg-slate-50/50">
                     <h2 id="detailSubject" class="text-2xl sm:text-3xl font-bold text-slate-900 mb-6 word-wrap-fix leading-tight">...</h2>
                     <div class="flex items-start sm:items-center gap-4">
@@ -250,6 +288,8 @@
         </div>
 
     </main>
+    <footer><div class="footer-in"><div>&copy; 2026 FStore Official</div>
+    <div><a href="../">Garansi</a><a href="../toko/">Toko</a><a href="../2fa/">2FA</a><a href="../decode/">Decoder</a><a href="../notes/">Notes</a></div></div></footer>
 
     <script>
         // PERINGATAN: kunci di frontend selalu dapat dilihat pengunjung.
@@ -556,8 +596,8 @@
             const populate = (domains) => {
                 // Pastikan domains adalah array
                 if (!Array.isArray(domains)) domains = [domains];
-                inactiveSelect.innerHTML = '<option value="" disabled selected>Select Domain</option>';
-                activeSelect.innerHTML = '<option value="" disabled>Select Domain</option>';
+                inactiveSelect.innerHTML = '<option value="" disabled selected>Pilih domain</option>';
+                activeSelect.innerHTML = '<option value="" disabled>Pilih domain</option>';
                 domains.forEach(domain => {
                     const cleanDomain = domain.replace('@', '').trim();
                     if (cleanDomain) {
@@ -878,6 +918,5 @@
 
         fetchDomains();
     </script>
-  <script src="../assets/fstore.js" defer></script>
 </body>
 </html>
