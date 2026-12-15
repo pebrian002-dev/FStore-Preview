@@ -1,15 +1,16 @@
 (() => {
   'use strict';
+  const base = location.pathname.startsWith('/FStore-Preview/') ? '/FStore-Preview' : '';
   const path = location.pathname.replace(/\/index\.html$/, '/');
-  const isActive = (href) => href === '/' ? path === '/' : path.startsWith(href);
+  const isActive = (href) => href === base + '/' ? path === base + '/' : path.startsWith(href);
   const links = [
     ['Menu Utama'],
-    ['/', '⌂', 'Kebijakan Garansi', 'Halaman utama FStore'],
-    ['/toko/', '▣', 'Toko FStore', 'Produk akun media sosial'],
-    ['/mail/', '✉', 'FStore Mail', 'Email sementara & inbox'],
-    ['/2fa/', '◈', '2FA Authenticator', 'Kode keamanan 30 detik'],
-    ['/decode/', '⌗', 'QR Decoder', 'Baca QR / migrasi 2FA'],
-    ['/notes/', '✎', 'Notes', 'Catatan terenkripsi'],
+    [base + '/', '⌂', 'Kebijakan Garansi', 'Halaman utama FStore'],
+    [base + '/toko/', '▣', 'Toko FStore', 'Produk akun media sosial'],
+    [base + '/mail/', '✉', 'FStore Mail', 'Email sementara & inbox'],
+    [base + '/2fa/', '◈', '2FA Authenticator', 'Kode keamanan 30 detik'],
+    [base + '/decode/', '⌗', 'QR Decoder', 'Baca QR / migrasi 2FA'],
+    [base + '/notes/', '✎', 'Notes', 'Catatan terenkripsi'],
     ['Bantuan & Sosial'],
     ['https://wa.me/6285133334542?text=Halo%20admin%20FStore%20Official', '◉', 'WhatsApp', '+62 851-3333-4542', true],
     ['https://x.com/F_StoreOfficial', '𝕏', 'Twitter / X', '@F_StoreOfficial', true],
@@ -25,7 +26,7 @@
   drawer.innerHTML = `
     <div class="fs-drawer-head">
       <div class="fs-drawer-brand">
-        <img src="/logo.png" alt="Logo FStore">
+        <img src="https://fstore.web.id/logo.png" alt="Logo FStore">
         <div><b>FStore Official</b><small>Tools digital & toko akun</small></div>
         <button class="fs-drawer-close" type="button" aria-label="Tutup menu">×</button>
       </div>
